@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>Yang的读书日记</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        paper: '#F2F9FC',
+                        ink: '#0F2942',
+                        muted: '#55758E',
+                        amberbrand: '#0284C7',
+                        amberlight: '#E0F2FE',
+                        borderwarm: '#CBE6F2',
+                        aquadeep: '#0369A1',
+                        aquamist: '#EBF6FA'
+                    },
+                    fontFamily: {
+                        serif: ['"Noto Serif SC"', '"Songti SC"', '"Hiragino Mincho ProN"', 'Georgia', 'serif'],
+                        sans: ['"Noto Sans SC"', '"PingFang SC"', '"Hiragino Sans"', '"Microsoft YaHei"', 'system-ui', 'sans-serif']
+                    },
+                    boxShadow: {
+                        'aqua': '0 10px 32px -12px rgba(2, 132, 199, 0.14)',
+                        'aqua-lg': '0 20px 45px -15px rgba(15, 41, 66, 0.16)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F2F9FC;
+            color: #0F2942;
+            background-image:
+                radial-gradient(circle at 12% 10%, rgba(186, 230, 253, 0.45) 0%, transparent 42%),
+                radial-gradient(circle at 88% 85%, rgba(165, 243, 252, 0.35) 0%, transparent 45%),
+                radial-gradient(#BAE6FD 0.85px, transparent 0.85px);
+            background-size: 100% 100%, 100% 100%, 24px 24px;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .jp-vertical-text { writing-mode: vertical-rl; text-orientation: upright; letter-spacing: 0.28em; }
+        .book-cover { position: relative; box-shadow: -6px 8px 18px rgba(15, 41, 66, 0.14), inset 4px 0 6px rgba(255, 255, 255, 0.28); transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease; }
+        .book-cover::before { content: ''; position: absolute; left: 9px; top: 0; bottom: 0; width: 2px; background: rgba(0, 0, 0, 0.14); }
+        @media (hover: hover) { .book-card:hover .book-cover { transform: translateY(-4px) rotate(-0.8deg); box-shadow: -10px 14px 24px rgba(2, 132, 199, 0.2); } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.35s ease-out forwards; }
+        @keyframes pulseBar { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
+        .animate-pulse-bar { animation: pulseBar 1.2s ease-in-out infinite; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-sky-200 selection:text-sky-950">
+    <div id="toast-container" class="fixed top-4 inset-x-4 sm:inset-x-auto sm:top-5 sm:right-5 z-50 flex flex-col gap-2.5 sm:max-w-sm sm:w-full pointer-events-none"></div>
+    <div class="sticky top-0 z-30">
+        <div id="top-announcement-bar" onmouseenter="pauseAnnouncementRotation()" onmouseleave="resumeAnnouncementRotation()" class="bg-gradient-to-r from-sky-100/95 via-cyan-50/95 to-sky-100/95 backdrop-blur-md border-b border-sky-200/90 text-ink transition-all">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[40px] py-1.5 flex items-center justify-between gap-2.5">
+                <button type="button" onclick="openAnnouncementDetailModal()" class="flex items-center gap-2 min-w-0 flex-1 text-left group focus:outline-none">
+                    <span id="top-ann-badge" class="inline-flex items-center gap-1 shrink-0 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amberbrand text-white shadow-2xs"><span id="top-ann-tag">网站公告</span></span>
+                    <div class="min-w-0 flex-1 flex items-center gap-2 text-xs">
+                        <span id="top-ann-title" class="font-bold text-ink group-hover:text-amberbrand transition truncate"></span>
+                        <span id="top-ann-sep" class="hidden md:inline text-sky-400">·</span>
+                        <span id="top-ann-content" class="hidden md:inline text-muted truncate"></span>
+                    </div>
+                </button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <div id="top-ann-controls" class="hidden items-center gap-1 bg-white/80 border border-sky-200 rounded-full px-1.5 py-0.5 text-[11px] font-mono text-muted">
+                        <button type="button" onclick="prevAnnouncement()" class="w-5 h-5 flex items-center justify-center rounded-full hover:bg-sky-100 text-ink transition">‹</button>
+                        <span id="top-ann-counter" class="px-1">1/1</span>
+                        <button type="button" onclick="nextAnnouncement()" class="w-5 h-5 flex items-center justify-center rounded-full hover:bg-sky-100 text-ink transition">›</button>
+                    </div>
+                    <button type="button" onclick="openAnnouncementDetailModal()" class="px-2 py-0.5 text-[11px] font-medium text-aquadeep hover:text-amberbrand hover:bg-white/70 rounded-full transition">详情</button>
+                </div>
+            </div>
+        </div>
+        <header class="bg-white/85 backdrop-blur-md border-b border-borderwarm">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-br from-sky-500 to-cyan-700 text-white flex items-center justify-center shadow-sm shrink-0 relative overflow-hidden">
+                        <span class="font-serif font-bold text-lg sm:text-xl tracking-tight relative z-10">Y</span>
+                    </div>
+                    <h1 class="text-lg sm:text-xl font-serif font-bold tracking-wider text-ink truncate">Yang的读书日记</h1>
+                </div>
+                <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+                    <button type="button" onclick="enterAdminView()" id="btn-admin-return" class="hidden items-center justify-center gap-1.5 min-h-[38px] px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-medium text-white bg-ink border border-ink rounded-xl hover:bg-sky-900 transition shadow-xs">
+                        <span class="hidden md:inline">开发者后台</span><span class="inline md:hidden">后台</span>
+                    </button>
+                    <div id="user-nav-panel" class="hidden items-center gap-2 pl-2 sm:pl-3 border-l border-borderwarm">
+                        <div class="hidden md:flex flex-col text-right leading-tight">
+                            <span class="text-xs font-mono font-bold text-ink">QQ: <span id="nav-user-qq"></span></span>
+                            <span id="nav-user-email" class="text-[11px] font-mono text-muted max-w-[150px] truncate"></span>
+                        </div>
+                        <button type="button" onclick="handleLogout()" class="inline-flex items-center justify-center gap-1 min-h-[38px] px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-sky-900 bg-amberlight/90 hover:bg-sky-200/80 border border-sky-200 rounded-xl transition">退出</button>
+                    </div>
+                </div>
+            </div>
+        </header>
+    </div>
+    <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 lg:py-12">
+        <section id="login-view" class="max-w-md lg:max-w-4xl mx-auto animate-fade-in">
+            <div class="bg-white/95 backdrop-blur-sm rounded-3xl border border-borderwarm shadow-aqua-lg overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+                <div class="hidden lg:flex lg:col-span-5 bg-gradient-to-br from-sky-600 via-sky-700 to-cyan-900 text-white p-8 flex-col justify-between relative overflow-hidden">
+                    <div class="relative z-10 flex items-start justify-between">
+                        <div>
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-sky-100 text-xs font-medium">MIZUIRO EDITION · 水色清韵</span>
+                            <h2 class="text-3xl font-serif font-bold tracking-wider mt-5 leading-snug">静水深流<br>阅见微光</h2>
+                            <p class="text-xs text-sky-100/90 mt-3 leading-relaxed">欢迎来到 <strong class="text-white">Yang的读书日记</strong> 专属电子书分享空间。提供 <strong class="text-white">通用、Kindle、Kobo、多看</strong> 四大优化版本 EPUB 电子书。</p>
+                        </div>
+                        <div class="jp-vertical-text font-serif text-xs text-sky-200/80 border-l border-white/20 pl-2 py-1 select-none">水色書房・電子文庫</div>
+                    </div>
+                    <div class="relative z-10 space-y-3 pt-8 border-t border-white/15">
+                        <div class="flex flex-wrap items-center gap-1.5 text-xs text-sky-100">
+                            <span class="px-2 py-0.5 rounded-md bg-white/15 font-mono text-[11px]">通用 EPUB</span>
+                            <span class="px-2 py-0.5 rounded-md bg-white/15 font-mono text-[11px]">Kindle</span>
+                            <span class="px-2 py-0.5 rounded-md bg-white/15 font-mono text-[11px]">Kobo</span>
+                            <span class="px-2 py-0.5 rounded-md bg-white/15 font-mono text-[11px]">多看</span>
+                        </div>
+                        <p class="text-[11px] text-sky-200/80 leading-relaxed">仅限白名单授权 QQ 号码通过邮箱验证码核验登录；默认测试白名单账号：1008611 / 88489527。</p>
+                    </div>
+                </div>
+                <div class="lg:col-span-7 flex flex-col justify-between">
+                    <div class="bg-gradient-to-r from-sky-600 to-cyan-700 lg:from-aquamist lg:to-white text-white lg:text-ink px-6 sm:px-8 py-6 border-b border-borderwarm">
+                        <div id="login-header-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 lg:bg-amberlight text-sky-100 lg:text-amberbrand text-xs font-medium mb-2.5">白名单身份核验与账号绑定</div>
+                        <h2 id="login-header-title" class="text-xl sm:text-2xl font-serif font-bold tracking-wide">登录 Yang的读书日记</h2>
+                        <p id="login-header-desc" class="text-xs text-sky-100 lg:text-muted mt-1.5 leading-relaxed">请填写已授权白名单内的 QQ 号码与常用邮箱，完成验证码核验后即可进入书阁。</p>
+                    </div>
+                    <div class="px-6 sm:px-8 pt-5">
+                        <div class="grid grid-cols-2 bg-aquamist p-1.5 rounded-2xl border border-borderwarm gap-1.5">
+                            <button type="button" id="tab-user-login" onclick="switchLoginTab('user')" class="min-h-[40px] py-2 text-xs sm:text-sm font-semibold rounded-xl bg-white text-ink shadow-xs border border-borderwarm transition">读者验证码登录</button>
+                            <button type="button" id="tab-admin-login" onclick="switchLoginTab('admin')" class="min-h-[40px] py-2 text-xs sm:text-sm font-semibold rounded-xl text-muted hover:text-ink transition">开发者后台登录</button>
+                        </div>
+                    </div>
+                    <form id="login-form" onsubmit="handleLoginSubmit(event)" class="p-6 sm:p-8 pt-5 space-y-4">
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="input-qq" class="block text-xs sm:text-sm font-semibold text-ink">QQ 号码 <span class="text-rose-500">*</span></label>
+                                <span class="text-[11px] font-medium text-aquadeep bg-amberlight px-2 py-0.5 rounded-md">仅限白名单 QQ 登录</span>
+                            </div>
+                            <div class="relative flex items-center">
+                                <input type="text" id="input-qq" inputmode="numeric" maxlength="12" placeholder="请输入已授权的 5~12 位 QQ 号" class="w-full min-h-[44px] pl-3.5 pr-24 py-2.5 bg-aquamist/60 border border-borderwarm rounded-xl text-base sm:text-sm font-mono focus:outline-none focus:border-amberbrand focus:bg-white transition" required>
+                                <button type="button" onclick="autoFillQQEmail()" class="absolute right-2 px-2.5 py-1.5 text-[11px] text-amberbrand hover:bg-sky-200/70 font-semibold bg-amberlight rounded-lg transition">填入QQ邮箱</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="input-email" class="block text-xs sm:text-sm font-semibold text-ink mb-1.5">接收验证码邮箱 <span class="text-rose-500">*</span></label>
+                            <input type="email" id="input-email" placeholder="example@qq.com" class="w-full min-h-[44px] px-3.5 py-2.5 bg-aquamist/60 border border-borderwarm rounded-xl text-base sm:text-sm focus:outline-none focus:border-amberbrand focus:bg-white transition" required>
+                        </div>
+                        <div>
+                            <label for="input-code" class="block text-xs sm:text-sm font-semibold text-ink mb-1.5">邮箱验证码 <span class="text-rose-500">*</span></label>
+                            <div class="flex gap-2.5">
+                                <input type="text" id="input-code" inputmode="numeric" maxlength="6" placeholder="6位数字验证码" class="flex-1 min-w-0 min-h-[44px] px-3.5 py-2.5 bg-aquamist/60 border border-borderwarm rounded-xl text-base sm:text-sm font-mono tracking-widest focus:outline-none focus:border-amberbrand focus:bg-white transition" required>
+                                <button type="button" id="btn-send-code" onclick="handleSendCode()" class="shrink-0 min-h-[44px] px-4 py-2.5 bg-amberlight hover:bg-sky-200/80 text-aquadeep text-xs font-semibold rounded-xl border border-sky-200 transition disabled:opacity-50">获取验证码</button>
+                            </div>
+                            <p class="text-[11px] text-muted mt-2">演示模式：默认白名单测试号 1008611 / 88489527，可在开发者后台批量导入新 QQ。</p>
+                        </div>
+                        <button type="submit" class="w-full min-h-[46px] py-3 bg-gradient-to-r from-sky-600 to-cyan-600 hover:from-sky-700 hover:to-cyan-700 text-white text-sm font-semibold rounded-xl shadow-sm transition">验证并进入书阁</button>
+                    </form>
+                    <form id="admin-login-form" onsubmit="handleAdminLoginSubmit(event)" class="hidden p-6 sm:p-8 pt-5 space-y-5">
+                        <div class="p-4 rounded-2xl bg-amberlight/70 border border-sky-200 text-xs text-ink leading-relaxed">管理员可在此解锁 <strong>开发者控制台</strong>，批量导入与管理 <strong>QQ 登录白名单</strong>、配置网站公告与首页顶端图片、修改用户四版本下载次数与权限、管理书库及校验 EPUB 防伪溯源。</div>
+                        <div>
+                            <label for="input-admin-password" class="block text-xs sm:text-sm font-semibold text-ink mb-1.5">开发者管理密码 <span class="text-rose-500">*</span></label>
+                            <input type="password" id="input-admin-password" placeholder="请输入开发者密码（默认 Yangang@520）" class="w-full min-h-[44px] px-3.5 py-2.5 bg-aquamist/60 border border-borderwarm rounded-xl text-base sm:text-sm font-mono focus:outline-none focus:border-amberbrand focus:bg-white transition" required>
+                        </div>
+                        <button type="submit" class="w-full min-h-[46px] py-3 bg-ink hover:bg-sky-900 text-white text-sm font-semibold rounded-xl shadow-sm transition">解锁进入开发者后台</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+        <section id="library-view" class="hidden animate-fade-in space-y-6">
+            <div id="library-top-banner-container" class="hidden"></div>
+            <div class="bg-white/90 rounded-3xl border border-borderwarm p-5 sm:p-7 shadow-aqua flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-amberlight text-amberbrand text-[11px] font-semibold mb-2">YANG 水色文库 · 多版本 EPUB 馆藏</div>
+                    <h3 class="text-xl sm:text-2xl font-serif font-bold text-ink">馆藏精选书目</h3>
+                    <p class="text-xs text-muted mt-1">点击对应书籍并输入提取密码，可选择 <strong>通用、Kindle、Kobo、多看</strong> 四种优化 EPUB 版本下载</p>
+                </div>
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                    <button type="button" onclick="openRecommendModal()" class="min-h-[42px] px-4 py-2 bg-amberlight hover:bg-sky-200/80 text-aquadeep border border-sky-200 text-xs sm:text-sm font-semibold rounded-xl transition">推荐书籍 / 评论留言</button>
+                    <input type="text" id="search-books" oninput="renderBooks()" placeholder="搜索书名、作者或分类..." class="w-full sm:w-64 min-h-[42px] px-3.5 py-2 bg-aquamist/60 border border-borderwarm rounded-xl text-base sm:text-sm focus:outline-none focus:border-amberbrand focus:bg-white transition">
+                </div>
+            </div>
+            <div id="books-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6"></div>
+        </section>
+        <section id="admin-view" class="hidden animate-fade-in space-y-6">
+            <div class="bg-gradient-to-r from-ink via-sky-900 to-cyan-900 text-white rounded-3xl p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-aqua-lg">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-serif font-bold">Yang的读书日记 · 开发者后台管理中心</h2>
+                    <p class="text-xs text-sky-100/85 mt-1">管理 QQ 登录白名单、首页顶端图片、顶部公告、四版本下载配额、展示书库与 EPUB 溯源校验</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="openBatchWhitelistModal()" class="px-3.5 py-2 bg-emerald-500/30 hover:bg-emerald-500/40 text-emerald-100 text-xs font-semibold rounded-xl">批量导入 QQ 白名单</button>
+                    <button type="button" onclick="openUniformQuotaModal()" class="px-3.5 py-2 bg-amber-500/30 hover:bg-amber-500/40 text-amber-100 text-xs font-semibold rounded-xl">统一修改次数/权限</button>
+                    <button type="button" onclick="loadAdminDashboard(true)" class="px-3.5 py-2 bg-white/15 hover:bg-white/25 text-white text-xs font-semibold rounded-xl">刷新数据</button>
+                    <button type="button" onclick="exportAdminCsv()" class="px-3.5 py-2 bg-sky-500 hover:bg-sky-400 text-white text-xs font-semibold rounded-xl">导出 CSV</button>
+                    <button type="button" onclick="exitAdminView()" class="px-3.5 py-2 bg-white text-ink text-xs font-semibold rounded-xl">返回前台</button>
+                    <button type="button" onclick="handleAdminLogout()" class="px-3.5 py-2 bg-rose-500/30 text-rose-100 text-xs font-semibold rounded-xl">锁定退出</button>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+                <div class="bg-white rounded-2xl border border-borderwarm p-4"><div class="text-xs text-muted">白名单 QQ 数</div><div id="stat-whitelist-count" class="text-2xl font-mono font-bold text-emerald-700 mt-1">0</div></div>
+                <div class="bg-white rounded-2xl border border-borderwarm p-4"><div class="text-xs text-muted">独立访客 (QQ)</div><div id="stat-unique-users" class="text-2xl font-mono font-bold text-ink mt-1">0</div></div>
+                <div class="bg-white rounded-2xl border border-borderwarm p-4"><div class="text-xs text-muted">累计登录次数</div><div id="stat-total-logins" class="text-2xl font-mono font-bold text-ink mt-1">0</div></div>
+                <div class="bg-white rounded-2xl border border-borderwarm p-4"><div class="text-xs text-muted">累计下载次数</div><div id="stat-total-downloads" class="text-2xl font-mono font-bold text-amberbrand mt-1">0</div></div>
+                <div class="bg-white rounded-2xl border border-borderwarm p-4"><div class="text-xs text-muted">签发副本总量</div><div id="stat-total-tasks" class="text-2xl font-mono font-bold text-teal-700 mt-1">0</div></div>
+                <div class="bg-white rounded-2xl border border-borderwarm p-4"><div class="text-xs text-muted">读者推荐留言</div><div id="stat-total-recommendations" class="text-2xl font-mono font-bold text-cyan-700 mt-1">0</div></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-borderwarm overflow-hidden">
+                <div class="px-5 py-4 border-b border-borderwarm bg-aquamist/70 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2"><h3 class="font-serif font-bold text-ink text-base">QQ 号码登录白名单管理</h3><span id="whitelist-status-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">白名单已开启</span></div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span id="admin-whitelist-count-badge" class="text-xs font-mono text-muted bg-white border border-borderwarm px-2.5 py-1 rounded-full">0 个 QQ</span>
+                        <button type="button" id="btn-toggle-whitelist" onclick="toggleWhitelistEnforcement()" class="px-3 py-1.5 bg-white border border-borderwarm text-xs font-semibold rounded-xl">暂停白名单限制</button>
+                        <button type="button" onclick="openBatchWhitelistModal()" class="px-3.5 py-1.5 bg-amberbrand text-white text-xs font-semibold rounded-xl">批量导入 QQ 白名单</button>
+                        <button type="button" onclick="clearAllWhitelistQQs()" class="px-3 py-1.5 bg-red-50 text-red-700 border border-red-200 text-xs font-semibold rounded-xl">清空全部</button>
+                    </div>
+                </div>
+                <form onsubmit="handleQuickAddSingleWhitelist(event)" class="px-5 py-3 bg-paper/70 border-b border-borderwarm flex flex-col sm:flex-row gap-2">
+                    <input type="text" id="quick-wl-qq" inputmode="numeric" maxlength="12" placeholder="输入单个 QQ 号码（5~12位）" class="sm:w-52 px-3 py-1.5 bg-white border border-borderwarm rounded-xl text-xs font-mono">
+                    <input type="text" id="quick-wl-remark" maxlength="40" placeholder="备注信息（选填）" class="flex-1 px-3 py-1.5 bg-white border border-borderwarm rounded-xl text-xs">
+                    <button type="submit" class="px-4 py-1.5 bg-ink text-white text-xs font-semibold rounded-xl">+ 单个添加</button>
+                </form>
+                <div class="overflow-x-auto max-h-72 overflow-y-auto"><table class="w-full text-left border-collapse text-xs"><thead><tr class="border-b border-borderwarm bg-paper text-muted font-semibold"><th class="py-3 px-4">授权 QQ 号码</th><th class="py-3 px-4">备注说明</th><th class="py-3 px-4">加入时间</th><th class="py-3 px-4 text-right">操作</th></tr></thead><tbody id="admin-whitelist-tbody" class="divide-y divide-sky-100/80"></tbody></table></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-borderwarm overflow-hidden">
+                <div class="px-5 py-4 border-b border-borderwarm bg-aquamist/70 flex items-center justify-between">
+                    <h3 class="font-serif font-bold text-ink text-base">登录后首页顶端图片管理</h3>
+                    <div class="flex items-center gap-2"><span id="admin-banners-count-badge" class="text-xs font-mono text-muted">0 张</span><button type="button" onclick="openBannerEditorModal()" class="px-3.5 py-1.5 bg-amberbrand text-white text-xs font-semibold rounded-xl">添加顶端图片</button></div>
+                </div>
+                <div class="overflow-x-auto"><table class="w-full text-left border-collapse text-xs"><thead><tr class="border-b border-borderwarm bg-paper text-muted"><th class="py-3 px-4">预览</th><th class="py-3 px-4">说明与链接</th><th class="py-3 px-4">排序</th><th class="py-3 px-4">状态</th><th class="py-3 px-4">更新时间</th><th class="py-3 px-4 text-right">操作</th></tr></thead><tbody id="admin-banners-tbody" class="divide-y divide-sky-100/80"></tbody></table></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-borderwarm overflow-hidden">
+                <div class="px-5 py-4 border-b border-borderwarm bg-aquamist/70 flex items-center justify-between">
+                    <h3 class="font-serif font-bold text-ink text-base">网站顶部公告管理</h3>
+                    <div class="flex items-center gap-2"><span id="admin-anns-count-badge" class="text-xs font-mono text-muted">0 条</span><button type="button" onclick="openAnnouncementEditorModal()" class="px-3.5 py-1.5 bg-amberbrand text-white text-xs font-semibold rounded-xl">添加新公告</button></div>
+                </div>
+                <div class="overflow-x-auto"><table class="w-full text-left border-collapse text-xs"><thead><tr class="border-b border-borderwarm bg-paper text-muted"><th class="py-3 px-4">标签</th><th class="py-3 px-4">标题与内容</th><th class="py-3 px-4">排序</th><th class="py-3 px-4">状态</th><th class="py-3 px-4">更新时间</th><th class="py-3 px-4 text-right">操作</th></tr></thead><tbody id="admin-anns-tbody" class="divide-y divide-sky-100/80"></tbody></table></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-borderwarm p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <span class="text-xs text-muted">支持按 QQ、邮箱、书名、版本格式、签名或评论实时搜索下方所有明细</span>
+                <input type="text" id="admin-search-input" oninput="renderAdminTables()" placeholder="搜索 QQ / 邮箱 / 书名 / 版本 / 评论..." class="w-full sm:w-80 px-3.5 py-2 bg-aquamist/60 border border-borderwarm rounded-xl text-xs">
+            </div>
+            <div class="bg-white rounded-2xl border border-borderwarm overflow-hidden">
+                <div class="px-5 py-4 border-b border-borderwarm bg-aquamist/70 flex items-center justify-between">
+                    <h3 class="font-serif font-bold text-ink text-base">0. 网站展示书籍与 EPUB 书库管理</h3>
+                    <div class="flex items-center gap-2"><span id="admin-books-count-badge" class="text-xs font-mono text-muted">0 本</span><button type="button" onclick="openAddBookModal()" class="px-3.5 py-1.5 bg-amberbrand text-white text-xs font-semibold rounded-xl">添加书籍 & 上传 EPUB</button></div>
+                </div>
+                <div class="overflow-x-auto"><table class="w-full text-left border-collapse text-xs"><thead><tr class="border-b border-borderwarm bg-paper text-muted"><th class="py-3 px-4">书籍信息</th><th class="py-3 px-4">分类/篇幅</th><th class="py-3 px-4">提取密码</th><th class="py-3 px-4">EPUB 源文件</th><th class="py-3 px-4 text-right">操作</th></tr></thead><tbody id="admin-books-tbody" class="divide-y divide-sky-100/80"></tbody></table></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-borderwarm overflow-hidden">
+                <div class="px-5 py-4 border-b border-borderwarm bg-aquamist/70 flex items-center justify-between">
+                    <h3 class="font-serif font-bold text-ink text-base">1. 登录者身份与四版本下载次数权限管理</h3>
+                    <div class="flex items-center gap-2"><button type="button" onclick="openUniformQuotaModal()" class="px-3 py-1.5 bg-amberbrand text-white text-[11px] font-semibold rounded-xl">统一设置次数/权限</button><span id="admin-users-count-badge" class="text-xs font-mono text-muted">0 条</span></div>
+                </div>
+                <div class="overflow-x-auto"><table class="w-full text-left border-collapse text-xs"><thead><tr class="border-b border-borderwarm bg-paper text-muted"><th class="py-3 px-4">用户 QQ / 邮箱</th><th class="py-3 px-4">登录 / 总下载</th><th class="py-3 px-4">四格式默认上限与权限</th><th class="py-3 px-4">最近活跃</th><th class="py-3 px-4 text-right">单独管理</th></tr></thead><tbody id="admin-users-tbody" class="divide-y divide-sky-100/80"></tbody></table></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-borderwarm overflow-hidden">
+                <div class="px-5 py-4 border-b border-borderwarm bg-aquamist/70 flex items-center justify-between"><h3 class="font-serif font-bold text-ink text-base">2. 图书下载内容与防伪溯源明细</h3><span id="admin-records-count-badge" class="text-xs font-mono text-muted">0 条</span></div>
+                <div class="overflow-x-auto"><table class="w-full text-left border-collapse text-xs"><thead><tr class="border-b border-borderwarm bg-paper text-muted"><th class="py-3 px-4">下载时间</th><th class="py-3 px-4">下载者 QQ / 邮箱</th><th class="py-3 px-4">下载图书</th><th class="py-3 px-4">版本格式</th><th class="py-3 px-4">防伪签名</th><th class="py-3 px-4">次数</th><th class="py-3 px-4">状态</th></tr></thead><tbody id="admin-records-tbody" class="divide-y divide-sky-100/80"></tbody></table></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-borderwarm overflow-hidden">
+                <div class="px-5 py-4 border-b border-borderwarm bg-aquamist/70 flex items-center justify-between"><h3 class="font-serif font-bold text-ink text-base">3. 登录者推荐书籍与评论留言</h3><span id="admin-recs-count-badge" class="text-xs font-mono text-muted">0 条</span></div>
+                <div class="overflow-x-auto"><table class="w-full text-left border-collapse text-xs"><thead><tr class="border-b border-borderwarm bg-paper text-muted"><th class="py-3 px-4">提交时间</th><th class="py-3 px-4">推荐者</th><th class="py-3 px-4">推荐书目</th><th class="py-3 px-4">理由/评论（选填）</th><th class="py-3 px-4">状态</th><th class="py-3 px-4 text-right">操作</th></tr></thead><tbody id="admin-recs-tbody" class="divide-y divide-sky-100/80"></tbody></table></div>
+            </div>
+            <div id="admin-verifier-panel" class="bg-white rounded-2xl border border-borderwarm overflow-hidden">
+                <div class="px-5 py-4 border-b border-borderwarm bg-aquamist/70 flex items-center justify-between"><h3 class="font-serif font-bold text-ink text-base">4. EPUB 防伪溯源校验器</h3><button type="button" onclick="resetVerifierResult()" class="px-3 py-1 bg-white border border-borderwarm rounded-xl text-xs">重置</button></div>
+                <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <div class="lg:col-span-5"><label id="drop-zone" for="verify-file-input" class="flex flex-col items-center justify-center gap-2 p-6 border-2 border-dashed border-borderwarm hover:border-amberbrand bg-aquamist/50 rounded-2xl cursor-pointer text-center min-h-[150px]"><span class="text-xs font-semibold text-ink">点击选择或拖拽待校验的 .epub 文件至此</span><input type="file" id="verify-file-input" accept=".epub,application/epub+zip" onchange="handleVerifyFile(event)" class="hidden"></label></div>
+                    <div class="lg:col-span-7"><div id="verify-placeholder-box" class="rounded-2xl border border-borderwarm bg-paper/80 p-5 text-xs text-muted">上传任意从本站下载的 .epub 文件，即可本地解码提取绑定 QQ 号、发行版本与零宽字符隐形指纹。</div><div id="verify-result-box" class="hidden"></div></div>
+                </div>
+            </div>
+        </section>
+    </main>
+    <footer class="border-t border-borderwarm py-6 mt-auto bg-white/60 text-center text-xs text-muted">© 2026 Yang的读书日记 · 支持手机 / iPad / 电脑多端阅读</footer>
+    <!-- 各类业务弹窗（白名单导入 / 顶端图片 / 公告 / 四版本提取 / 配额调整 / 推荐 / 添加删除书籍） -->
+    <div id="admin-whitelist-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4"><div class="bg-white rounded-2xl border border-borderwarm max-w-lg w-full overflow-hidden"><div class="px-6 py-4 bg-ink text-white flex justify-between"><h3 class="font-bold text-sm">批量导入 QQ 号白名单</h3><button type="button" onclick="closeBatchWhitelistModal()">✕</button></div><form onsubmit="handleBatchWhitelistSubmit(event)" class="p-6 space-y-4"><div class="flex justify-between items-center p-3 bg-paper rounded-xl border border-borderwarm text-xs"><span>支持读取 TXT / CSV 文件自动提取 QQ 号</span><label for="wl-file-input" class="px-3 py-1 bg-amberlight text-aquadeep rounded-lg cursor-pointer font-semibold">读取文件<input type="file" id="wl-file-input" accept=".txt,.csv" onchange="handleWhitelistFileUpload(event)" class="hidden"></label></div><div><div class="flex justify-between text-xs mb-1"><span>粘贴 QQ 号列表（换行、逗号或空格分隔）</span><span id="wl-preview-counter" class="font-mono text-amberbrand">已识别 0 个</span></div><textarea id="wl-batch-textarea" rows="5" oninput="updateWhitelistPreviewCount()" class="w-full p-3 border border-borderwarm rounded-xl text-xs font-mono" required></textarea></div><input type="text" id="wl-batch-remark" placeholder="统一批次备注（选填）" class="w-full px-3 py-2 border border-borderwarm rounded-xl text-xs"><div class="flex gap-4 text-xs"><label><input type="radio" name="wl-import-mode" value="append" checked> 追加去重导入</label><label><input type="radio" name="wl-import-mode" value="replace"> 覆盖替换导入</label></div><div class="flex justify-end gap-2"><button type="button" onclick="closeBatchWhitelistModal()" class="px-4 py-2 bg-aquamist rounded-xl text-xs">取消</button><button type="submit" id="btn-submit-batch-wl" class="px-5 py-2 bg-amberbrand text-white rounded-xl text-xs font-semibold">确认导入</button></div></form></div></div>
+    <div id="admin-banner-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4"><div class="bg-white rounded-2xl border border-borderwarm max-w-lg w-full overflow-hidden"><div class="px-6 py-4 bg-ink text-white flex justify-between"><h3 id="admin-banner-modal-title" class="font-bold text-sm">添加顶端图片</h3><button type="button" onclick="closeBannerEditorModal()">✕</button></div><form id="admin-banner-form" onsubmit="handleAdminSaveBanner(event)" class="p-6 space-y-4"><input type="hidden" id="edit-banner-id"><label for="edit-banner-file" class="block p-3 border-2 border-dashed border-borderwarm rounded-xl text-xs cursor-pointer"><div id="edit-banner-file-name" class="font-semibold">点击上传本地图片</div><div id="edit-banner-file-meta" class="text-muted">JPG / PNG / WebP / GIF</div><input type="file" id="edit-banner-file" accept="image/*" onchange="handleBannerFileSelect(event)" class="hidden"></label><input type="url" id="edit-banner-url" oninput="handleBannerUrlInput()" placeholder="或填写图片 URL（https://...）" class="w-full px-3 py-2 border border-borderwarm rounded-xl text-xs"><div id="edit-banner-preview-box" class="hidden"><img id="edit-banner-preview-img" src="" class="w-full max-h-40 object-cover rounded-xl"></div><div class="grid grid-cols-3 gap-2"><input type="text" id="edit-banner-title" placeholder="图片标题（选填）" class="col-span-2 px-3 py-2 border border-borderwarm rounded-xl text-xs"><input type="number" id="edit-banner-order" value="10" class="px-3 py-2 border border-borderwarm rounded-xl text-xs"></div><input type="url" id="edit-banner-link" placeholder="点击跳转链接（选填）" class="w-full px-3 py-2 border border-borderwarm rounded-xl text-xs"><label class="flex items-center gap-2 text-xs"><input type="checkbox" id="edit-banner-active" checked> 立即在登录后首页顶端展示</label><div class="flex justify-end gap-2"><button type="button" onclick="closeBannerEditorModal()" class="px-4 py-2 bg-aquamist rounded-xl text-xs">取消</button><button type="submit" id="btn-save-banner" class="px-5 py-2 bg-amberbrand text-white rounded-xl text-xs font-semibold">保存</button></div></form></div></div>
+    <div id="announcement-detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4"><div class="bg-white rounded-2xl border border-borderwarm max-w-lg w-full overflow-hidden"><div class="px-6 py-4 bg-sky-700 text-white flex justify-between"><h3 class="font-bold text-sm">网站公告详情</h3><button type="button" onclick="closeAnnouncementDetailModal()">✕</button></div><div id="announcement-detail-list" class="p-6 space-y-3 max-h-96 overflow-y-auto"></div><div class="px-6 py-3 bg-paper flex justify-end"><button type="button" onclick="closeAnnouncementDetailModal()" class="px-5 py-1.5 bg-amberbrand text-white text-xs rounded-xl">关闭</button></div></div></div>
+    <div id="admin-announcement-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4"><div class="bg-white rounded-2xl border border-borderwarm max-w-lg w-full overflow-hidden"><div class="px-6 py-4 bg-ink text-white flex justify-between"><h3 id="admin-ann-modal-title" class="font-bold text-sm">编辑公告</h3><button type="button" onclick="closeAnnouncementEditorModal()">✕</button></div><form id="admin-ann-form" onsubmit="handleAdminSaveAnnouncement(event)" class="p-6 space-y-4"><input type="hidden" id="edit-ann-id"><div class="grid grid-cols-2 gap-2"><input type="text" id="edit-ann-tag" placeholder="标签" class="px-3 py-2 border border-borderwarm rounded-xl text-xs"><input type="number" id="edit-ann-order" value="10" class="px-3 py-2 border border-borderwarm rounded-xl text-xs"></div><input type="text" id="edit-ann-title" placeholder="公告主标题 *" class="w-full px-3 py-2 border border-borderwarm rounded-xl text-xs" required><textarea id="edit-ann-content" rows="3" placeholder="公告详细说明（选填）" class="w-full px-3 py-2 border border-borderwarm rounded-xl text-xs"></textarea><label class="flex items-center gap-2 text-xs"><input type="checkbox" id="edit-ann-active" checked> 前台顶部展示</label><div class="flex justify-end gap-2"><button type="button" onclick="closeAnnouncementEditorModal()" class="px-4 py-2 bg-aquamist rounded-xl text-xs">取消</button><button type="submit" id="btn-save-ann" class="px-5 py-2 bg-amberbrand text-white rounded-xl text-xs font-semibold">保存发布</button></div></form></div></div>
+    <div id="unlock-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/50 p-4"><div class="bg-white rounded-2xl border border-borderwarm max-w-xl w-full overflow-hidden max-h-[90vh] overflow-y-auto"><div class="px-6 py-4 border-b border-borderwarm bg-aquamist/80 flex justify-between items-center"><h3 class="font-bold text-sm">提取专属多版本 EPUB 电子书</h3><button type="button" onclick="closeUnlockModal()">✕</button></div><div class="p-6 space-y-4"><div class="flex items-center gap-3 p-3 bg-paper rounded-xl border border-borderwarm"><div id="modal-book-cover" class="w-12 h-16 rounded-lg flex items-center justify-center text-white font-bold"></div><div><h4 id="modal-book-title" class="font-bold text-sm"></h4><p id="modal-book-author" class="text-xs text-muted"></p><span id="modal-unlocked-badge" class="hidden text-[11px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">✓ 提取密码已验证</span></div></div><form id="unlock-password-form" onsubmit="handleVerifyBookPassword(event)" class="space-y-3"><div class="flex justify-between text-xs"><span>请输入提取密码</span><span id="modal-password-hint" class="text-amberbrand font-mono"></span></div><input type="text" id="input-book-password" placeholder="输入分享密码（区分大小写）" class="w-full px-3.5 py-2.5 border border-borderwarm rounded-xl text-sm font-mono" required><button type="submit" class="w-full py-2.5 bg-amberbrand text-white text-sm font-semibold rounded-xl">验证密码并选择版本</button></form><div id="format-selector-box" class="hidden space-y-4"><div id="format-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div><div id="watermark-progress-box" class="hidden p-4 bg-aquamist rounded-xl space-y-2"><div class="flex justify-between text-xs"><span id="watermark-step-text"></span><span id="watermark-percent"></span></div><div class="w-full h-2 bg-sky-100 rounded-full overflow-hidden"><div id="watermark-bar" class="h-full bg-amberbrand" style="width:0%"></div></div><ul id="watermark-log-list" class="text-[11px] font-mono text-muted"></ul></div><div id="download-ready-box" class="hidden p-4 bg-sky-50 border border-sky-200 rounded-xl space-y-2 text-xs"><div class="flex justify-between"><span><strong id="ready-format-label"></strong> 已生成</span><span id="ready-remaining-badge" class="font-mono text-amberbrand"></span></div><div class="font-mono">绑定 QQ：<strong id="ready-qq"></strong> | 签名：<strong id="ready-sig"></strong></div><div id="ready-metrics" class="hidden"></div><a id="epub-download-link" href="#" onclick="handleManualRedownloadClick(event)" class="inline-block px-3.5 py-1.5 bg-amberbrand text-white rounded-xl font-semibold">手动重新下载</a></div></div></div></div></div>
+    <div id="admin-uniform-quota-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4"><div class="bg-white rounded-2xl border border-borderwarm max-w-xl w-full overflow-hidden"><div class="px-6 py-4 bg-ink text-white flex justify-between"><h3 class="font-bold text-sm">统一设置四版本下载次数与权限</h3><button type="button" onclick="closeUniformQuotaModal()">✕</button></div><form onsubmit="handleSaveUniformQuotas(event)" class="p-6 space-y-4"><div id="uniform-quota-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div><div class="space-y-2 text-xs"><label class="flex items-center gap-2"><input type="checkbox" id="uniform-apply-all-users" checked> 覆盖应用到所有现有用户与书籍</label><label class="flex items-center gap-2 text-rose-700"><input type="checkbox" id="uniform-reset-used-all"> 清零所有用户的已用下载次数</label></div><div class="flex justify-end gap-2"><button type="button" onclick="closeUniformQuotaModal()" class="px-4 py-2 bg-aquamist rounded-xl text-xs">取消</button><button type="submit" id="btn-save-uniform-quota" class="px-5 py-2 bg-amberbrand text-white rounded-xl text-xs font-semibold">确认生效</button></div></form></div></div>
+    <div id="admin-user-quota-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4"><div class="bg-white rounded-2xl border border-borderwarm max-w-2xl w-full overflow-hidden max-h-[90vh] overflow-y-auto"><div class="px-6 py-4 bg-ink text-white flex justify-between"><div class="text-xs">单独调整 QQ：<strong id="single-quota-user-qq"></strong> (<span id="single-quota-user-email"></span>)</div><button type="button" onclick="closeUserQuotaModal()">✕</button></div><div class="p-6 space-y-4"><label class="text-xs flex items-center gap-2"><input type="checkbox" id="single-sync-user-books" checked> 同步更新该用户名下所有书籍上限</label><div id="single-user-default-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div><div class="pt-3 border-t border-borderwarm space-y-2"><select id="single-quota-book-select" onchange="renderSingleUserBookQuotaFields()" class="w-full px-3 py-2 border border-borderwarm rounded-xl text-xs"></select><div id="single-user-book-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div></div><div class="flex justify-end gap-2"><button type="button" onclick="closeUserQuotaModal()" class="px-4 py-2 bg-aquamist rounded-xl text-xs">取消</button><button type="button" id="btn-save-single-user-quota" onclick="handleSaveSingleUserQuota()" class="px-5 py-2 bg-amberbrand text-white rounded-xl text-xs font-semibold">保存设置</button></div></div></div></div>
+    <div id="recommend-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4"><div class="bg-white rounded-2xl border border-borderwarm max-w-lg w-full overflow-hidden"><div class="px-6 py-4 bg-sky-700 text-white flex justify-between"><h3 class="font-bold text-sm">推荐馆藏书籍 & 读者评论</h3><button type="button" onclick="closeRecommendModal()">✕</button></div><div class="p-6 space-y-4"><div class="text-xs text-muted">当前身份：QQ <span id="rec-modal-qq"></span> (<span id="rec-modal-email"></span>)</div><form id="recommend-form" onsubmit="handleRecommendSubmit(event)" class="space-y-3"><input type="text" id="rec-book-title" placeholder="推荐书名 *" class="w-full px-3 py-2 border border-borderwarm rounded-xl text-xs" required><input type="text" id="rec-book-author" placeholder="书籍作者（选填）" class="w-full px-3 py-2 border border-borderwarm rounded-xl text-xs"><textarea id="rec-comment" rows="3" placeholder="推荐理由 / 读者评论（选填）" class="w-full px-3 py-2 border border-borderwarm rounded-xl text-xs"></textarea><div class="flex justify-end gap-2"><button type="button" onclick="closeRecommendModal()" class="px-4 py-2 bg-aquamist rounded-xl text-xs">取消</button><button type="submit" id="btn-submit-recommend" class="px-5 py-2 bg-amberbrand text-white rounded-xl text-xs font-semibold">提交推荐</button></div></form><div id="my-recommendations-box" class="hidden pt-3 border-t border-borderwarm"><div id="my-recommendations-list" class="space-y-2 max-h-32 overflow-y-auto"></div></div></div></div></div>
+    <div id="admin-add-book-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4"><div class="bg-white rounded-2xl border border-borderwarm max-w-lg w-full overflow-hidden"><div class="px-6 py-4 bg-ink text-white flex justify-between"><h3 class="font-bold text-sm">添加展示书籍并上传 EPUB</h3><button type="button" onclick="closeAddBookModal()">✕</button></div><form id="admin-add-book-form" onsubmit="handleAdminAddBookSubmit(event)" class="p-6 space-y-3"><label for="new-book-epub" class="block p-3 border-2 border-dashed border-borderwarm rounded-xl text-xs cursor-pointer"><div id="new-book-epub-name" class="font-semibold">点击选择本地 .epub 文件 *</div><div id="new-book-epub-meta" class="text-muted">支持自动解析书名与作者</div><input type="file" id="new-book-epub" accept=".epub,application/epub+zip" onchange="handleNewBookFileSelect(event)" class="hidden" required></label><div class="grid grid-cols-2 gap-2"><input type="text" id="new-book-title" placeholder="书籍名称 *" class="px-3 py-2 border border-borderwarm rounded-xl text-xs" required><input type="text" id="new-book-author" placeholder="作者署名 *" class="px-3 py-2 border border-borderwarm rounded-xl text-xs" required></div><div class="grid grid-cols-3 gap-2"><input type="text" id="new-book-category" value="精选电子书" class="px-3 py-2 border border-borderwarm rounded-xl text-xs"><input type="text" id="new-book-password" placeholder="提取密码 *" class="px-3 py-2 border border-borderwarm rounded-xl text-xs font-mono" required><select id="new-book-cover-style" class="px-3 py-2 border border-borderwarm rounded-xl text-xs"><option value="from-sky-700 to-cyan-900|text-sky-200">清泉水蓝</option><option value="from-slate-800 to-slate-900|text-sky-300">绀青墨韵</option><option value="from-teal-800 to-emerald-950|text-teal-200">浅葱竹韵</option></select></div><textarea id="new-book-desc" rows="2" placeholder="内容简介（选填）" class="w-full px-3 py-2 border border-borderwarm rounded-xl text-xs"></textarea><div class="flex justify-end gap-2"><button type="button" onclick="closeAddBookModal()" class="px-4 py-2 bg-aquamist rounded-xl text-xs">取消</button><button type="submit" id="btn-submit-new-book" class="px-5 py-2 bg-amberbrand text-white rounded-xl text-xs font-semibold">确认上架</button></div></form></div></div>
+    <div id="confirm-delete-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4"><div class="bg-white rounded-2xl border border-borderwarm max-w-sm w-full p-6 space-y-4"><h4 class="font-bold text-sm text-rose-700">确认下架并删除该书籍？</h4><p id="confirm-delete-book-name" class="text-xs text-muted"></p><div class="flex justify-end gap-2"><button type="button" onclick="closeConfirmDeleteModal()" class="px-4 py-2 bg-aquamist rounded-xl text-xs">取消</button><button type="button" onclick="executeDeleteBook()" class="px-4 py-2 bg-rose-600 text-white rounded-xl text-xs font-semibold">确认删除</button></div></div></div>
+    <script>
+        const CUSTOM_WORKER_URL = 'https://your-worker.your-subdomain.workers.dev';
+        const API_CONFIG = { USE_CLOUDFLARE_BACKEND: !CUSTOM_WORKER_URL.includes('your-worker.your-subdomain.workers.dev'), CLOUDFLARE_API_BASE: CUSTOM_WORKER_URL.replace(/\/+$/, ''), POLL_INTERVAL_MS: 3000 };
+        const EDITION_FORMATS = [
+            { key: 'general', name: '通用版', badge: 'EPUB 3.0 通用', desc: '适用于 Apple Books、微信读书、静读天下等通用阅读器', iconBg: 'bg-sky-100 text-sky-700' },
+            { key: 'kindle', name: 'Kindle 版', badge: 'Kindle 优化', desc: '针对 Send to Kindle 与墨水屏优化边距与断行兼容性', iconBg: 'bg-amber-100 text-amber-800' },
+            { key: 'kobo', name: 'Kobo 版', badge: 'Kobo / KePub', desc: '针对 Kobo 阅读器分页引擎与字体渲染深度调优', iconBg: 'bg-teal-100 text-teal-800' },
+            { key: 'duokan', name: '多看版', badge: '多看阅读专版', desc: '针对多看阅读器首行缩进、字距与排版样式定制优化', iconBg: 'bg-indigo-100 text-indigo-800' }
+        ];
+        const FORMAT_NAME_MAP = { general: '通用版', kindle: 'Kindle版', kobo: 'Kobo版', duokan: '多看版' };
+        const DEFAULT_QUOTA_LIMITS = { general: { max: 5, allowed: true }, kindle: { max: 5, allowed: true }, kobo: { max: 5, allowed: true }, duokan: { max: 5, allowed: true } };
+        const APP_STATE = { user: null, token: null, isAdmin: false, adminToken: null, adminData: { users: [], records: [], books: [], recommendations: [], announcements: [], banners: [], quotas: [], quotaDefaults: DEFAULT_QUOTA_LIMITS, whitelist: [], whitelistEnabled: true, stats: {} }, books: [], announcements: [], annIndex: 0, annTimer: null, annPaused: false, banners: [], bannerIndex: 0, bannerObjectUrls: {}, pendingDeleteBookId: null, sentCode: null, sentEmail: null, countdownTimer: null, pollTimer: null, currentBook: null, currentBookVerifiedPassword: '', currentBookQuotas: null, editingQuotaUserQq: null, lastGeneratedRecordId: null, activeBlobUrl: null };
+        const DEFAULT_ANNOUNCEMENTS = [
+            { id: 'ANN-DEFAULT-01', tag: '置顶公告', title: '欢迎来到 Yang的读书日记 · 个人电子书分享空间', content: '每本图书均提供通用、Kindle、Kobo、多看四种专属优化 EPUB 版本，各格式默认支持下载 5 次。', is_active: 1, sort_order: 10, updated_at: 1767225600000 },
+            { id: 'ANN-DEFAULT-02', tag: '阅读提示', title: '支持手机、iPad 与电脑多端在线提取阅读', content: '推荐根据您的阅读设备选择对应的 Kindle、Kobo、多看或通用 EPUB 版本，获得最佳排版体验。', is_active: 1, sort_order: 5, updated_at: 1767225600000 }
+        ];
+        const DEFAULT_BOOKS_CATALOG = [
+            { id: 'BK-2026-001', title: '深度思考与高效工作法', author: '林知行 著', category: '效率与认知', pages: '248 页', password: 'BOOK2026', coverGradient: 'from-sky-700 to-cyan-900', accentColor: 'text-sky-200', description: '系统拆解信息过载时代的注意力管理模型，结合认知心理学提供可落地的深度工作框架。', chapters: [{ title: '第一章：重建注意力的护城河', paragraphs: ['在算法不断争夺人类注意力的今天，能够连续两小时沉浸于单一复杂任务的能力，正变得比以往任何时候都更加稀缺。', '真正的深度工作并非单纯地延长工作时间，而是通过刻意设计环境、消除低价值切换成本，让大脑进入高密度的心流状态。'] }] },
+            { id: 'BK-2026-002', title: '现代 Web 安全与防伪水印实战', author: '陈墨轩 著', category: '计算机科学', pages: '312 页', password: 'DEV1024', coverGradient: 'from-slate-800 to-sky-950', accentColor: 'text-sky-300', description: '深入探讨数字版权保护（DRM）、零宽字符隐写术、EPUB 文件结构解析与前后端防泄露架构设计。', chapters: [{ title: '第一章：数字水印与隐写术基础', paragraphs: ['在数字内容分发领域，现代版权保护系统往往采用“明文震慑 + 隐形溯源”的双重策略。', '零宽字符是 Unicode 标准中不占用视觉宽度的控制字符，可以在不破坏排版的前提下完成高隐蔽性追踪。'] }] },
+            { id: 'BK-2026-003', title: '极简设计美学：排版与留白的艺术', author: '苏晚晴 著', category: '设计艺术', pages: '196 页', password: 'ART888', coverGradient: 'from-teal-800 to-cyan-950', accentColor: 'text-teal-200', description: '从传统书籍装帧到现代数字阅读器，探索字体层级、色彩克制与呼吸感留白如何重塑阅读体验。', chapters: [{ title: '第一章：留白不是空无一物', paragraphs: ['优秀的设计往往懂得做减法。在书籍与界面排版中，恰当的留白能够引导读者的视线流动，降低长时间阅读带来的视觉疲劳。'] }] }
+        ];
+        const DEMO_WHITELIST_KEY = 'yang_qq_whitelist_v1';
+        function getDemoWhitelistStore() { try { const s = JSON.parse(localStorage.getItem(DEMO_WHITELIST_KEY) || 'null'); if (s && Array.isArray(s.list)) return { enabled: s.enabled !== false, list: s.list }; } catch (e) {} const init = { enabled: true, list: [{ qq: '1008611', remark: '默认授权测试账号', created_at: 1767225600000 }, { qq: '88489527', remark: '默认授权测试账号', created_at: 1767225600000 }] }; saveDemoWhitelistStore(init); return init; }
+        function saveDemoWhitelistStore(store) { try { localStorage.setItem(DEMO_WHITELIST_KEY, JSON.stringify(store)); } catch (e) {} }
+        function isDemoQQWhitelisted(qq) { const s = getDemoWhitelistStore(); return !s.enabled || s.list.some(i => String(i.qq) === String(qq)); }
+        function parseBatchWhitelistText(rawText, defaultRemark = '') {
+            const validMap = new Map(); let invalidCount = 0;
+            for (const line of String(rawText || '').split(/\r?\n/)) {
+                const trimmed = line.trim(); if (!trimmed) continue;
+                const commaParts = trimmed.split(/[,，;；\t|]+/).map(s => s.trim()).filter(Boolean);
+                if (commaParts.length > 1) {
+                    if (/^[1-9][0-9]{4,11}$/.test(commaParts[0]) && !/^[0-9]+$/.test(commaParts[1])) validMap.set(commaParts[0], commaParts.slice(1).join(' ') || defaultRemark);
+                    else for (const t of commaParts) { if (/^[1-9][0-9]{4,11}$/.test(t)) { if (!validMap.has(t)) validMap.set(t, defaultRemark); } else invalidCount++; }
+                } else {
+                    const spaceParts = trimmed.split(/\s+/);
+                    if (spaceParts.length >= 2 && /^[1-9][0-9]{4,11}$/.test(spaceParts[0]) && !/^[0-9]+$/.test(spaceParts[1])) validMap.set(spaceParts[0], spaceParts.slice(1).join(' ') || defaultRemark);
+                    else for (const t of spaceParts) { if (/^[1-9][0-9]{4,11}$/.test(t)) { if (!validMap.has(t)) validMap.set(t, defaultRemark); } else invalidCount++; }
+                }
+            }
+            return { entries: Array.from(validMap.entries()).map(([qq, remark]) => ({ qq, remark })), invalidCount };
+        }
+        const DEMO_QUOTA_STORE_KEY = 'yang_four_format_quotas_v1';
+        function getDemoQuotaStore() { let s = null; try { s = JSON.parse(localStorage.getItem(DEMO_QUOTA_STORE_KEY) || 'null'); } catch (e) {} if (!s || typeof s !== 'object') { s = { globalDefaults: JSON.parse(JSON.stringify(DEFAULT_QUOTA_LIMITS)), userDefaults: {}, records: {} }; saveDemoQuotaStore(s); } return s; }
+        function saveDemoQuotaStore(s) { try { localStorage.setItem(DEMO_QUOTA_STORE_KEY, JSON.stringify(s)); } catch (e) {} }
+        function getDemoUserBookQuotas(userQq, bookId) {
+            const store = getDemoQuotaStore(); const res = {};
+            for (const f of EDITION_FORMATS) {
+                const key = f.key; const gDef = store.globalDefaults[key] || { max: 5, allowed: true }; const uDef = store.userDefaults?.[userQq]?.[key]; const bRec = store.records?.[`${userQq}::${bookId}::${key}`];
+                const maxCount = bRec ? Number(bRec.max) : (uDef ? Number(uDef.max) : Number(gDef.max));
+                const usedCount = bRec ? Number(bRec.used) : 0;
+                const allowed = bRec ? Boolean(bRec.allowed) : (uDef ? Boolean(uDef.allowed) : Boolean(gDef.allowed));
+                res[key] = { format: key, label: f.name, used: usedCount, max: maxCount, remaining: allowed ? Math.max(0, maxCount - usedCount) : 0, allowed };
+            }
+            return res;
+        }
+        function consumeDemoFormatQuota(userQq, bookId, formatKey) {
+            const store = getDemoQuotaStore(); const cur = getDemoUserBookQuotas(userQq, bookId)[formatKey];
+            if (!cur.allowed || cur.remaining <= 0) return false;
+            store.records[`${userQq}::${bookId}::${formatKey}`] = { userQq, bookId, format: formatKey, used: cur.used + 1, max: cur.max, allowed: cur.allowed, updatedAt: Date.now() };
+            saveDemoQuotaStore(store); return true;
+        }
+        const DEMO_ANNOUNCEMENTS_KEY = 'yang_site_announcements_v1';
+        function getDemoAnnouncements() { try { const s = JSON.parse(localStorage.getItem(DEMO_ANNOUNCEMENTS_KEY) || 'null'); if (Array.isArray(s)) return s; } catch (e) {} saveDemoAnnouncements(DEFAULT_ANNOUNCEMENTS); return [...DEFAULT_ANNOUNCEMENTS]; }
+        function saveDemoAnnouncements(l) { try { localStorage.setItem(DEMO_ANNOUNCEMENTS_KEY, JSON.stringify(l)); } catch (e) {} }
+        async function loadPublicAnnouncements() {
+            APP_STATE.announcements = getDemoAnnouncements().filter(a => Number(a.is_active) === 1).sort((a, b) => (Number(b.sort_order) - Number(a.sort_order)) || (Number(b.updated_at) - Number(a.updated_at)));
+            APP_STATE.annIndex = 0; renderTopAnnouncementBar();
+        }
+        function renderTopAnnouncementBar() {
+            const bar = document.getElementById('top-announcement-bar'); const list = APP_STATE.announcements || []; clearInterval(APP_STATE.annTimer);
+            if (list.length === 0) { bar.classList.add('hidden'); return; }
+            bar.classList.remove('hidden'); const cur = list[APP_STATE.annIndex % list.length];
+            document.getElementById('top-ann-tag').textContent = cur.tag || '网站公告';
+            document.getElementById('top-ann-title').textContent = cur.title || '';
+            const sep = document.getElementById('top-ann-sep'), cnt = document.getElementById('top-ann-content');
+            if (cur.content) { sep.classList.remove('hidden'); cnt.textContent = cur.content; cnt.classList.remove('hidden'); } else { sep.classList.add('hidden'); cnt.classList.add('hidden'); }
+            const ctrls = document.getElementById('top-ann-controls');
+            if (list.length > 1) { ctrls.classList.remove('hidden'); ctrls.classList.add('flex'); document.getElementById('top-ann-counter').textContent = `${APP_STATE.annIndex + 1}/${list.length}`; APP_STATE.annTimer = setInterval(() => { if (!APP_STATE.annPaused) { APP_STATE.annIndex = (APP_STATE.annIndex + 1) % APP_STATE.announcements.length; renderTopAnnouncementBar(); } }, 5000); } else { ctrls.classList.add('hidden'); }
+        }
+        function prevAnnouncement() { if (APP_STATE.announcements.length > 1) { APP_STATE.annIndex = (APP_STATE.annIndex - 1 + APP_STATE.announcements.length) % APP_STATE.announcements.length; renderTopAnnouncementBar(); } }
+        function nextAnnouncement() { if (APP_STATE.announcements.length > 1) { APP_STATE.annIndex = (APP_STATE.annIndex + 1) % APP_STATE.announcements.length; renderTopAnnouncementBar(); } }
+        function pauseAnnouncementRotation() { APP_STATE.annPaused = true; }
+        function resumeAnnouncementRotation() { APP_STATE.annPaused = false; }
+        function openAnnouncementDetailModal() {
+            const list = APP_STATE.announcements || [];
+            document.getElementById('announcement-detail-list').innerHTML = list.map(ann => `<div class="p-4 rounded-2xl border border-borderwarm bg-paper/60 space-y-1"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amberbrand text-white">${escapeXml(ann.tag || '网站公告')}</span><h4 class="font-bold text-sm text-ink pt-1">${escapeXml(ann.title)}</h4><p class="text-xs text-muted">${escapeXml(ann.content || '')}</p></div>`).join('') || '<div class="text-xs text-muted text-center py-4">暂无公告</div>';
+            document.getElementById('announcement-detail-modal').classList.remove('hidden'); document.getElementById('announcement-detail-modal').classList.add('flex');
+        }
+        function closeAnnouncementDetailModal() { document.getElementById('announcement-detail-modal').classList.add('hidden'); document.getElementById('announcement-detail-modal').classList.remove('flex'); }
+        const DEMO_BANNERS_KEY = 'yang_site_banners_v1', BANNER_IDB_STORE = 'banner_images', DEMO_BOOKS_KEY = 'moyun_demo_books_catalog_v1', EPUB_IDB_NAME = 'MoyunEpubVault', EPUB_IDB_STORE = 'epub_files';
+        function getDemoBannersMeta() { try { const s = JSON.parse(localStorage.getItem(DEMO_BANNERS_KEY) || 'null'); if (Array.isArray(s)) return s; } catch (e) {} return []; }
+        function saveDemoBannersMeta(l) { try { localStorage.setItem(DEMO_BANNERS_KEY, JSON.stringify(l)); } catch (e) {} }
+        function openEpubVaultDB() { return new Promise((resolve, reject) => { const req = indexedDB.open(EPUB_IDB_NAME, 2); req.onupgradeneeded = () => { const db = req.result; if (!db.objectStoreNames.contains(EPUB_IDB_STORE)) db.createObjectStore(EPUB_IDB_STORE, { keyPath: 'bookId' }); if (!db.objectStoreNames.contains(BANNER_IDB_STORE)) db.createObjectStore(BANNER_IDB_STORE, { keyPath: 'bannerId' }); }; req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); }); }
+        async function saveBannerBlobToIndexedDB(bannerId, blob, fileName) { const db = await openEpubVaultDB(); return new Promise((res, rej) => { const tx = db.transaction(BANNER_IDB_STORE, 'readwrite'); tx.objectStore(BANNER_IDB_STORE).put({ bannerId, blob, fileName, updatedAt: Date.now() }); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
+        async function getBannerBlobFromIndexedDB(bannerId) { try { const db = await openEpubVaultDB(); return await new Promise(res => { const tx = db.transaction(BANNER_IDB_STORE, 'readonly'); const r = tx.objectStore(BANNER_IDB_STORE).get(bannerId); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); }); } catch (e) { return null; } }
+        async function deleteBannerBlobFromIndexedDB(bannerId) { try { const db = await openEpubVaultDB(); const tx = db.transaction(BANNER_IDB_STORE, 'readwrite'); tx.objectStore(BANNER_IDB_STORE).delete(bannerId); } catch (e) {} if (APP_STATE.bannerObjectUrls[bannerId]) { URL.revokeObjectURL(APP_STATE.bannerObjectUrls[bannerId]); delete APP_STATE.bannerObjectUrls[bannerId]; } }
+        async function resolveBannerDisplaySrc(b) { if (!b) return ''; if (b.isLocalBlob) { if (APP_STATE.bannerObjectUrls[b.id]) return APP_STATE.bannerObjectUrls[b.id]; const rec = await getBannerBlobFromIndexedDB(b.id); if (rec && rec.blob) { const u = URL.createObjectURL(rec.blob); APP_STATE.bannerObjectUrls[b.id] = u; return u; } return ''; } return b.image_url || ''; }
+        async function loadAndRenderLibraryTopBanners() { const list = getDemoBannersMeta().filter(b => Number(b.is_active) === 1); const hydrated = []; for (const item of list) { const src = await resolveBannerDisplaySrc(item); if (src) hydrated.push({ ...item, resolvedSrc: src }); } APP_STATE.banners = hydrated; const c = document.getElementById('library-top-banner-container'); if (hydrated.length === 0) { c.classList.add('hidden'); return; } c.classList.remove('hidden'); const cur = hydrated[APP_STATE.bannerIndex % hydrated.length]; c.innerHTML = `<div class="rounded-3xl overflow-hidden border border-borderwarm bg-white shadow-aqua"><img src="${escapeXml(cur.resolvedSrc)}" class="w-full max-h-[320px] object-cover block">${cur.title ? `<div class="px-5 py-2.5 text-xs font-bold text-ink border-t border-borderwarm">${escapeXml(cur.title)}</div>` : ''}</div>`; }
+        async function saveEpubToIndexedDB(bookId, fileName, buffer) { const db = await openEpubVaultDB(); return new Promise((res, rej) => { const tx = db.transaction(EPUB_IDB_STORE, 'readwrite'); tx.objectStore(EPUB_IDB_STORE).put({ bookId, fileName, buffer, updatedAt: Date.now() }); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
+        async function getEpubFromIndexedDB(bookId) { try { const db = await openEpubVaultDB(); return await new Promise(res => { const tx = db.transaction(EPUB_IDB_STORE, 'readonly'); const r = tx.objectStore(EPUB_IDB_STORE).get(bookId); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); }); } catch (e) { return null; } }
+        async function deleteEpubFromIndexedDB(bookId) { try { const db = await openEpubVaultDB(); const tx = db.transaction(EPUB_IDB_STORE, 'readwrite'); tx.objectStore(EPUB_IDB_STORE).delete(bookId); } catch (e) {} }
+        function getDemoBooksCatalog() { try { const s = JSON.parse(localStorage.getItem(DEMO_BOOKS_KEY) || 'null'); if (Array.isArray(s)) return s; } catch (e) {} saveDemoBooksCatalog(DEFAULT_BOOKS_CATALOG); return [...DEFAULT_BOOKS_CATALOG]; }
+        function saveDemoBooksCatalog(l) { try { localStorage.setItem(DEMO_BOOKS_KEY, JSON.stringify(l)); } catch (e) {} }
+        async function loadBooksCatalog() { APP_STATE.books = getDemoBooksCatalog(); return APP_STATE.books; }
+        const ZW_ZERO = '\u200B', ZW_ONE = '\u200C', ZW_START = '\u200D\uFEFF', ZW_END = '\uFEFF\u200D';
+        function encodeZeroWidthWatermark(payload) { let bin = ''; for (let i = 0; i < payload.length; i++) bin += payload.charCodeAt(i).toString(2).padStart(8, '0'); return ZW_START + bin.split('').map(b => b === '0' ? ZW_ZERO : ZW_ONE).join('') + ZW_END; }
+        function decodeZeroWidthWatermark(text) { const s = text.indexOf(ZW_START); if (s === -1) return null; const e = text.indexOf(ZW_END, s + ZW_START.length); if (e === -1) return null; let bin = ''; for (const ch of text.slice(s + ZW_START.length, e)) { if (ch === ZW_ZERO) bin += '0'; else if (ch === ZW_ONE) bin += '1'; } let out = ''; for (let i = 0; i < bin.length; i += 8) { const b = bin.slice(i, i + 8); if (b.length === 8) out += String.fromCharCode(parseInt(b, 2)); } return out || null; }
+        function generateWatermarkSignature(qq, bookId, ts) { const raw = `MOYUN-DRM::${qq}::${bookId}::${ts}::SALT2026`; let h1 = 0xdeadbeef ^ raw.length, h2 = 0x41c6ce57 ^ raw.length; for (let i = 0; i < raw.length; i++) { const ch = raw.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); } return `MY-${(h1 >>> 0).toString(16).padStart(8, '0').toUpperCase()}-${(h2 >>> 0).toString(16).padStart(8, '0').toUpperCase()}`; }
+        function escapeXml(str) { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;'); }
+        async function buildWatermarkedEpub(book, user, timestamp, signature, editionFormat = 'general') {
+            const fmt = FORMAT_NAME_MAP[editionFormat] ? editionFormat : 'general';
+            const fmtLabel = FORMAT_NAME_MAP[fmt];
+            const zw = encodeZeroWidthWatermark(`QQ:${user.qq}|BOOK:${book.id}|FMT:${fmt}|TS:${timestamp}|SIG:${signature}`);
+            const uploaded = await getEpubFromIndexedDB(book.id);
+            if (uploaded && uploaded.buffer) {
+                const srcZip = await JSZip.loadAsync(uploaded.buffer); const outZip = new JSZip();
+                outZip.file('mimetype', 'application/epub+zip', { compression: 'STORE' });
+                for (const p of Object.keys(srcZip.files)) {
+                    const entry = srcZip.files[p]; if (entry.dir || p === 'mimetype') continue;
+                    if (p.toLowerCase().endsWith('.opf')) { let t = await entry.async('string'); t = t.replace('</metadata>', `<meta property="moyun:watermark-qq">${escapeXml(user.qq)}</meta><meta property="moyun:watermark-email">${escapeXml(user.email)}</meta><meta property="moyun:watermark-book-id">${escapeXml(book.id)}</meta><meta property="moyun:edition-format">${escapeXml(fmt)}</meta><meta property="moyun:watermark-timestamp">${timestamp}</meta><meta property="moyun:watermark-signature">${escapeXml(signature)}</meta></metadata>`); outZip.file(p, t); }
+                    else if (p.toLowerCase().endsWith('.xhtml') || p.toLowerCase().endsWith('.html')) { let h = await entry.async('string'); h = h.replace(/<\/p>/i, `${zw}</p>`); outZip.file(p, h); }
+                    else outZip.file(p, await entry.async('uint8array'));
+                }
+                return await outZip.generateAsync({ type: 'blob', mimeType: 'application/epub+zip' });
+            }
+            const zip = new JSZip();
+            zip.file('mimetype', 'application/epub+zip', { compression: 'STORE' });
+            zip.file('META-INF/container.xml', `<?xml version="1.0" encoding="UTF-8"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`);
+            const chaps = book.chapters || [{ title: '第一章', paragraphs: [book.description || book.title] }];
+            chaps.forEach((c, i) => { zip.file(`OEBPS/chap${i + 1}.xhtml`, `<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml"><body><h2>${escapeXml(c.title)}</h2><p>${escapeXml(c.paragraphs[0])}${zw}</p><p>授权 QQ：${escapeXml(user.qq)} (${escapeXml(fmtLabel)})</p></body></html>`); });
+            zip.file('OEBPS/content.opf', `<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="uid">urn:moyun:${escapeXml(book.id)}</dc:identifier><dc:title>${escapeXml(book.title)}（${escapeXml(fmtLabel)}）</dc:title><dc:language>zh-CN</dc:language><meta property="moyun:watermark-qq">${escapeXml(user.qq)}</meta><meta property="moyun:watermark-email">${escapeXml(user.email)}</meta><meta property="moyun:watermark-book-id">${escapeXml(book.id)}</meta><meta property="moyun:edition-format">${escapeXml(fmt)}</meta><meta property="moyun:watermark-timestamp">${timestamp}</meta><meta property="moyun:watermark-signature">${escapeXml(signature)}</meta></metadata><manifest>${chaps.map((_, i) => `<item id="c${i + 1}" href="chap${i + 1}.xhtml" media-type="application/xhtml+xml"/>`).join('')}</manifest><spine>${chaps.map((_, i) => `<itemref idref="c${i + 1}"/>`).join('')}</spine></package>`);
+            return await zip.generateAsync({ type: 'blob', mimeType: 'application/epub+zip' });
+        }
+        function autoFillQQEmail() { const qq = document.getElementById('input-qq').value.trim(); if (!/^[1-9][0-9]{4,11}$/.test(qq)) { showToast('请输入正确 QQ 号', 'warning'); return; } document.getElementById('input-email').value = `${qq}@qq.com`; }
+        function handleSendCode() {
+            const qq = document.getElementById('input-qq').value.trim(), email = document.getElementById('input-email').value.trim();
+            if (!/^[1-9][0-9]{4,11}$/.test(qq)) { showToast('请输入正确的 5~12 位 QQ 号', 'error'); return; }
+            if (!isDemoQQWhitelisted(qq)) { showToast(`QQ 号码 ${qq} 不在授权白名单内，无法登录本网站`, 'error'); return; }
+            const code = String(Math.floor(100000 + Math.random() * 900000)); APP_STATE.sentCode = code; APP_STATE.sentEmail = email; showSimulatedEmailToast(email, code);
+        }
+        function handleLoginSubmit(e) {
+            e.preventDefault(); const qq = document.getElementById('input-qq').value.trim(), email = document.getElementById('input-email').value.trim(), code = document.getElementById('input-code').value.trim();
+            if (!isDemoQQWhitelisted(qq)) { showToast(`QQ 号码 ${qq} 不在授权白名单内，无法登录本网站`, 'error'); return; }
+            if (!APP_STATE.sentCode || code !== APP_STATE.sentCode) { showToast('验证码错误或未获取', 'error'); return; }
+            APP_STATE.user = { qq, email }; sessionStorage.setItem('moyun_user', JSON.stringify(APP_STATE.user)); recordDemoLogin(qq, email); switchToLibraryView();
+        }
+        function handleLogout() { APP_STATE.user = null; sessionStorage.removeItem('moyun_user'); document.getElementById('library-view').classList.add('hidden'); document.getElementById('user-nav-panel').classList.add('hidden'); document.getElementById('login-view').classList.remove('hidden'); }
+        function switchToLibraryView() { document.getElementById('login-view').classList.add('hidden'); document.getElementById('admin-view').classList.add('hidden'); document.getElementById('library-view').classList.remove('hidden'); document.getElementById('user-nav-panel').classList.remove('hidden'); document.getElementById('user-nav-panel').classList.add('flex'); document.getElementById('nav-user-qq').textContent = APP_STATE.user.qq; document.getElementById('nav-user-email').textContent = APP_STATE.user.email; loadAndRenderLibraryTopBanners(); loadBooksCatalog().then(() => renderBooks()); }
+        function switchLoginTab(mode) { document.getElementById('login-form').classList.toggle('hidden', mode === 'admin'); document.getElementById('admin-login-form').classList.toggle('hidden', mode !== 'admin'); }
+        function renderBooks() {
+            const kw = (document.getElementById('search-books')?.value || '').trim().toLowerCase();
+            const list = getDemoBooksCatalog().filter(b => b.title.toLowerCase().includes(kw) || b.author.toLowerCase().includes(kw));
+            document.getElementById('books-grid').innerHTML = list.map(b => `<article class="bg-white rounded-2xl border border-borderwarm p-5 flex flex-col justify-between shadow-aqua"><div class="flex gap-4"><div class="book-cover w-20 h-28 rounded-xl bg-gradient-to-br ${b.coverGradient || 'from-sky-700 to-cyan-900'} p-2.5 text-white font-serif font-bold text-xs flex items-center">${escapeXml(b.title)}</div><div><span class="text-[11px] text-amberbrand bg-amberlight px-2 py-0.5 rounded">${escapeXml(b.category)}</span><h4 class="font-bold text-ink text-base mt-1">${escapeXml(b.title)}</h4><p class="text-xs text-muted mt-1">${escapeXml(b.author)}</p></div></div><p class="text-xs text-muted mt-3">${escapeXml(b.description || '')}</p><div class="mt-4 pt-3 border-t border-sky-100 flex justify-between items-center"><span class="text-[11px] font-mono text-muted">${escapeXml(b.id)}</span><button type="button" onclick="openUnlockModal('${b.id}')" class="px-3.5 py-2 bg-amberbrand text-white text-xs font-semibold rounded-xl">输入密码获取</button></div></article>`).join('');
+        }
+        function openUnlockModal(bookId) {
+            const book = getDemoBooksCatalog().find(b => b.id === bookId); if (!book) return; APP_STATE.currentBook = book;
+            document.getElementById('modal-book-title').textContent = book.title; document.getElementById('modal-book-author').textContent = book.author; document.getElementById('modal-password-hint').textContent = `演示密码: ${book.password}`;
+            document.getElementById('input-book-password').value = ''; document.getElementById('unlock-password-form').classList.remove('hidden'); document.getElementById('format-selector-box').classList.add('hidden'); document.getElementById('download-ready-box').classList.add('hidden');
+            document.getElementById('unlock-modal').classList.remove('hidden'); document.getElementById('unlock-modal').classList.add('flex');
+        }
+        function closeUnlockModal() { document.getElementById('unlock-modal').classList.add('hidden'); document.getElementById('unlock-modal').classList.remove('flex'); }
+        function handleVerifyBookPassword(e) {
+            e.preventDefault(); const pwd = document.getElementById('input-book-password').value.trim();
+            if (pwd !== APP_STATE.currentBook.password) { showToast('提取密码错误', 'error'); return; }
+            APP_STATE.currentBookQuotas = getDemoUserBookQuotas(APP_STATE.user.qq, APP_STATE.currentBook.id);
+            document.getElementById('unlock-password-form').classList.add('hidden'); document.getElementById('format-selector-box').classList.remove('hidden'); renderFormatSelectorCards();
+        }
+        function renderFormatSelectorCards() {
+            const quotas = APP_STATE.currentBookQuotas;
+            document.getElementById('format-cards-grid').innerHTML = EDITION_FORMATS.map(f => { const q = quotas[f.key]; const ok = q.allowed && q.remaining > 0; return `<div class="p-4 rounded-2xl border border-borderwarm bg-paper space-y-2"><div class="flex justify-between text-xs"><span class="font-bold">${f.name}</span><span class="font-mono text-amberbrand">剩余 ${q.remaining}/${q.max} 次</span></div><p class="text-[11px] text-muted">${f.desc}</p><button type="button" onclick="handleSelectAndDownloadFormat('${f.key}')" ${ok ? '' : 'disabled'} class="w-full py-2 rounded-xl text-xs font-semibold ${ok ? 'bg-amberbrand text-white' : 'bg-slate-200 text-slate-500'}">${ok ? `下载${f.name}` : '不可下载'}</button></div>`; }).join('');
+        }
+        async function handleSelectAndDownloadFormat(fmt) {
+            const book = APP_STATE.currentBook, user = APP_STATE.user, fmtLabel = FORMAT_NAME_MAP[fmt];
+            const ts = Date.now(), sig = generateWatermarkSignature(user.qq, `${book.id}:${fmt}`, ts);
+            if (!consumeDemoFormatQuota(user.qq, book.id, fmt)) { showToast('次数已达上限或被禁用', 'error'); return; }
+            const blob = await buildWatermarkedEpub(book, user, ts, sig, fmt);
+            const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `${book.title}_${fmtLabel}_${user.qq}.epub`; a.click();
+            APP_STATE.currentBookQuotas = getDemoUserBookQuotas(user.qq, book.id); renderFormatSelectorCards();
+            recordDemoDownload(book, user, sig, ts, fmt);
+            document.getElementById('ready-format-label').textContent = fmtLabel; document.getElementById('ready-qq').textContent = user.qq; document.getElementById('ready-sig').textContent = sig; document.getElementById('download-ready-box').classList.remove('hidden');
+            showToast(`已生成并开始下载【${fmtLabel}】`, 'success');
+        }
+        function handleManualRedownloadClick() {}
+        function resetVerifierResult() { document.getElementById('verify-result-box').classList.add('hidden'); document.getElementById('verify-placeholder-box').classList.remove('hidden'); }
+        async function handleVerifyFile(e) {
+            const file = e.target.files?.[0]; if (!file) return;
+            const zip = await JSZip.loadAsync(file); const opfPath = Object.keys(zip.files).find(p => p.endsWith('.opf'));
+            let qq = '未知'; if (opfPath) { const t = await zip.file(opfPath).async('string'); const m = t.match(/<meta\s+property="moyun:watermark-qq">([^<]+)<\/meta>/); if (m) qq = m[1]; }
+            const box = document.getElementById('verify-result-box'); document.getElementById('verify-placeholder-box').classList.add('hidden'); box.classList.remove('hidden');
+            box.innerHTML = `<div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs">溯源成功！绑定 QQ 号：<strong>${escapeXml(qq)}</strong></div>`;
+        }
+        function showToast(msg, type = 'info') { const c = document.getElementById('toast-container'); const d = document.createElement('div'); d.className = 'pointer-events-auto px-4 py-3 rounded-xl bg-ink text-white text-xs shadow-lg'; d.textContent = msg; c.appendChild(d); setTimeout(() => d.remove(), 3200); }
+        function showSimulatedEmailToast(email, code) { const c = document.getElementById('toast-container'); const d = document.createElement('div'); d.className = 'pointer-events-auto bg-white border-l-4 border-amberbrand rounded-xl shadow-xl p-4 text-xs'; d.innerHTML = `<div class="font-bold text-amberbrand mb-1">✉ 模拟邮箱验证码</div><div>验证码：<strong class="font-mono text-base">${code}</strong> <button type="button" onclick="document.getElementById('input-code').value='${code}'" class="ml-2 px-2 py-1 bg-amberbrand text-white rounded">填入</button></div>`; c.appendChild(d); setTimeout(() => d.remove(), 15000); }
+        function getDemoAuditStore() { let u = [], r = [], rec = []; try { u = JSON.parse(localStorage.getItem('moyun_demo_admin_users_v1') || '[]'); r = JSON.parse(localStorage.getItem('moyun_demo_admin_records_v1') || '[]'); rec = JSON.parse(localStorage.getItem('moyun_demo_admin_recommendations_v1') || '[]'); } catch (e) {} return { users: u, records: r, recommendations: rec }; }
+        function saveDemoAuditStore(u, r, rec) { localStorage.setItem('moyun_demo_admin_users_v1', JSON.stringify(u)); localStorage.setItem('moyun_demo_admin_records_v1', JSON.stringify(r)); if (rec) localStorage.setItem('moyun_demo_admin_recommendations_v1', JSON.stringify(rec)); }
+        function recordDemoLogin(qq, email) { const s = getDemoAuditStore(); const now = Date.now(); const ex = s.users.find(x => x.qq === qq); if (ex) { ex.login_count++; ex.last_login_at = now; } else s.users.unshift({ qq, email, login_count: 1, download_count: 0, first_login_at: now, last_login_at: now }); saveDemoAuditStore(s.users, s.records, s.recommendations); }
+        function recordDemoDownload(book, user, sig, ts, fmt) { const s = getDemoAuditStore(); s.records.unshift({ task_id: `REC-${ts}`, book_id: book.id, book_title: book.title, edition_format: fmt, user_qq: user.qq, user_email: user.email, status: 'completed', signature: sig, download_count: 1, created_at: ts }); const u = s.users.find(x => x.qq === user.qq); if (u) u.download_count = (u.download_count || 0) + 1; saveDemoAuditStore(s.users, s.records, s.recommendations); }
+        function handleAdminLoginSubmit(e) { e.preventDefault(); if (document.getElementById('input-admin-password').value !== 'Yangang@520') { showToast('开发者密码错误', 'error'); return; } APP_STATE.isAdmin = true; sessionStorage.setItem('moyun_admin_auth', '1'); document.getElementById('btn-admin-return').classList.remove('hidden'); enterAdminView(); }
+        function enterAdminView() { document.getElementById('login-view').classList.add('hidden'); document.getElementById('library-view').classList.add('hidden'); document.getElementById('admin-view').classList.remove('hidden'); loadAdminDashboard(false); }
+        function exitAdminView() { document.getElementById('admin-view').classList.add('hidden'); if (APP_STATE.user) switchToLibraryView(); else document.getElementById('login-view').classList.remove('hidden'); }
+        function handleAdminLogout() { APP_STATE.isAdmin = false; sessionStorage.removeItem('moyun_admin_auth'); document.getElementById('btn-admin-return').classList.add('hidden'); exitAdminView(); }
+        async function loadAdminDashboard(toast) {
+            const s = getDemoAuditStore(), wl = getDemoWhitelistStore(), books = getDemoBooksCatalog(), anns = getDemoAnnouncements(), banners = getDemoBannersMeta();
+            APP_STATE.adminData = { users: s.users, records: s.records, recommendations: s.recommendations, whitelist: wl.list, whitelistEnabled: wl.enabled, books, announcements: anns, banners, quotaDefaults: getDemoQuotaStore().globalDefaults };
+            document.getElementById('stat-whitelist-count').textContent = wl.list.length; document.getElementById('stat-unique-users').textContent = s.users.length; document.getElementById('stat-total-logins').textContent = s.users.reduce((a, b) => a + (b.login_count || 0), 0); document.getElementById('stat-total-downloads').textContent = s.records.reduce((a, b) => a + (b.download_count || 0), 0); document.getElementById('stat-total-tasks').textContent = s.records.length; document.getElementById('stat-total-recommendations').textContent = s.recommendations.length;
+            renderAdminTables(); if (toast) showToast('后台数据已刷新', 'success');
+        }
+        function renderAdminTables() {
+            const wl = APP_STATE.adminData.whitelist || []; document.getElementById('admin-whitelist-count-badge').textContent = `${wl.length} 个 QQ`;
+            document.getElementById('admin-whitelist-tbody').innerHTML = wl.map(i => `<tr><td class="py-2 px-4 font-mono font-bold">${escapeXml(i.qq)}</td><td class="py-2 px-4 text-muted">${escapeXml(i.remark || '-')}</td><td class="py-2 px-4 font-mono text-muted">${new Date(i.created_at).toLocaleString()}</td><td class="py-2 px-4 text-right"><button type="button" onclick="deleteSingleWhitelistQQ('${escapeXml(i.qq)}')" class="px-2 py-1 bg-red-50 text-red-700 rounded text-[11px]">移除</button></td></tr>`).join('');
+            const books = APP_STATE.adminData.books || []; document.getElementById('admin-books-count-badge').textContent = `${books.length} 本`;
+            document.getElementById('admin-books-tbody').innerHTML = books.map(b => `<tr><td class="py-2 px-4 font-bold">${escapeXml(b.title)}</td><td class="py-2 px-4">${escapeXml(b.category)}</td><td class="py-2 px-4 font-mono">${escapeXml(b.password)}</td><td class="py-2 px-4 text-emerald-700">${escapeXml(b.epubFileName || '内置 EPUB')}</td><td class="py-2 px-4 text-right"><button type="button" onclick="promptDeleteBook('${b.id}','${escapeXml(b.title)}')" class="px-2 py-1 bg-red-50 text-red-700 rounded text-[11px]">删除</button></td></tr>`).join('');
+            const users = APP_STATE.adminData.users || []; document.getElementById('admin-users-count-badge').textContent = `${users.length} 条`;
+            document.getElementById('admin-users-tbody').innerHTML = users.map(u => `<tr><td class="py-2 px-4 font-mono font-bold">${escapeXml(u.qq)}<div class="text-muted font-normal">${escapeXml(u.email)}</div></td><td class="py-2 px-4">登录 ${u.login_count} / 下载 ${u.download_count}</td><td class="py-2 px-4">四格式默认配额</td><td class="py-2 px-4 font-mono text-muted">${new Date(u.last_login_at).toLocaleString()}</td><td class="py-2 px-4 text-right"><button type="button" onclick="openUserQuotaModal('${u.qq}')" class="px-2.5 py-1 bg-sky-50 text-aquadeep rounded text-[11px]">单独修改</button></td></tr>`).join('');
+            const recs = APP_STATE.adminData.records || []; document.getElementById('admin-records-count-badge').textContent = `${recs.length} 条`;
+            document.getElementById('admin-records-tbody').innerHTML = recs.map(r => `<tr><td class="py-2 px-4 font-mono text-muted">${new Date(r.created_at).toLocaleString()}</td><td class="py-2 px-4 font-mono">${escapeXml(r.user_qq)}</td><td class="py-2 px-4">${escapeXml(r.book_title)}</td><td class="py-2 px-4">${FORMAT_NAME_MAP[r.edition_format] || '通用版'}</td><td class="py-2 px-4 font-mono text-amberbrand">${escapeXml(r.signature)}</td><td class="py-2 px-4">1 次</td><td class="py-2 px-4 text-emerald-700">已完成</td></tr>`).join('');
+            const rList = APP_STATE.adminData.recommendations || []; document.getElementById('admin-recs-count-badge').textContent = `${rList.length} 条`;
+            document.getElementById('admin-recs-tbody').innerHTML = rList.map(r => `<tr><td class="py-2 px-4 font-mono text-muted">${new Date(r.created_at).toLocaleString()}</td><td class="py-2 px-4 font-mono">${escapeXml(r.user_qq)}</td><td class="py-2 px-4 font-bold">${escapeXml(r.book_title)}</td><td class="py-2 px-4">${escapeXml(r.comment || '（未填写）')}</td><td class="py-2 px-4">${r.status}</td><td class="py-2 px-4 text-right"><button type="button" onclick="deleteRecommendationRecord('${r.id}')" class="px-2 py-1 bg-red-50 text-red-700 rounded text-[11px]">删除</button></td></tr>`).join('');
+            const anns = APP_STATE.adminData.announcements || []; document.getElementById('admin-anns-count-badge').textContent = `${anns.length} 条`;
+            document.getElementById('admin-anns-tbody').innerHTML = anns.map(a => `<tr><td class="py-2 px-4">${escapeXml(a.tag)}</td><td class="py-2 px-4 font-bold">${escapeXml(a.title)}</td><td class="py-2 px-4">${a.sort_order}</td><td class="py-2 px-4">${a.is_active ? '展示中' : '隐藏'}</td><td class="py-2 px-4">-</td><td class="py-2 px-4 text-right"><button type="button" onclick="deleteAnnouncementItem('${a.id}')" class="px-2 py-1 bg-red-50 text-red-700 rounded text-[11px]">删除</button></td></tr>`).join('');
+            const bnrs = APP_STATE.adminData.banners || []; document.getElementById('admin-banners-count-badge').textContent = `${bnrs.length} 张`;
+            document.getElementById('admin-banners-tbody').innerHTML = bnrs.map(b => `<tr><td class="py-2 px-4">图片</td><td class="py-2 px-4">${escapeXml(b.title || '顶端展示图')}</td><td class="py-2 px-4">${b.sort_order}</td><td class="py-2 px-4">${b.is_active ? '展示中' : '隐藏'}</td><td class="py-2 px-4">-</td><td class="py-2 px-4 text-right"><button type="button" onclick="deleteBannerItem('${b.id}')" class="px-2 py-1 bg-red-50 text-red-700 rounded text-[11px]">删除</button></td></tr>`).join('');
+        }
+        function openBatchWhitelistModal() { document.getElementById('admin-whitelist-modal').classList.remove('hidden'); document.getElementById('admin-whitelist-modal').classList.add('flex'); }
+        function closeBatchWhitelistModal() { document.getElementById('admin-whitelist-modal').classList.add('hidden'); document.getElementById('admin-whitelist-modal').classList.remove('flex'); }
+        function updateWhitelistPreviewCount() { const { entries } = parseBatchWhitelistText(document.getElementById('wl-batch-textarea').value); document.getElementById('wl-preview-counter').textContent = `已识别 ${entries.length} 个有效 QQ`; }
+        async function handleWhitelistFileUpload(e) { const f = e.target.files?.[0]; if (f) { document.getElementById('wl-batch-textarea').value += '\n' + await f.text(); updateWhitelistPreviewCount(); } }
+        function handleBatchWhitelistSubmit(e) { e.preventDefault(); const { entries } = parseBatchWhitelistText(document.getElementById('wl-batch-textarea').value, document.getElementById('wl-batch-remark').value.trim()); const mode = document.querySelector('input[name="wl-import-mode"]:checked').value; const s = getDemoWhitelistStore(); const map = new Map(mode === 'replace' ? [] : s.list.map(x => [x.qq, x])); entries.forEach(x => map.set(x.qq, { qq: x.qq, remark: x.remark, created_at: Date.now() })); s.list = Array.from(map.values()); saveDemoWhitelistStore(s); closeBatchWhitelistModal(); loadAdminDashboard(false); showToast(`成功导入 ${entries.length} 个白名单 QQ`, 'success'); }
+        function handleQuickAddSingleWhitelist(e) { e.preventDefault(); const qq = document.getElementById('quick-wl-qq').value.trim(); if (!/^[1-9][0-9]{4,11}$/.test(qq)) return; const s = getDemoWhitelistStore(); if (!s.list.some(x => x.qq === qq)) s.list.unshift({ qq, remark: document.getElementById('quick-wl-remark').value.trim(), created_at: Date.now() }); saveDemoWhitelistStore(s); document.getElementById('quick-wl-qq').value = ''; loadAdminDashboard(false); }
+        function deleteSingleWhitelistQQ(qq) { const s = getDemoWhitelistStore(); s.list = s.list.filter(x => x.qq !== qq); saveDemoWhitelistStore(s); loadAdminDashboard(false); }
+        function clearAllWhitelistQQs() { const s = getDemoWhitelistStore(); s.list = []; saveDemoWhitelistStore(s); loadAdminDashboard(false); }
+        function toggleWhitelistEnforcement() { const s = getDemoWhitelistStore(); s.enabled = !s.enabled; saveDemoWhitelistStore(s); loadAdminDashboard(false); }
+        function openBannerEditorModal() { document.getElementById('admin-banner-modal').classList.remove('hidden'); document.getElementById('admin-banner-modal').classList.add('flex'); }
+        function closeBannerEditorModal() { document.getElementById('admin-banner-modal').classList.add('hidden'); document.getElementById('admin-banner-modal').classList.remove('flex'); }
+        function handleBannerFileSelect(e) { const f = e.target.files?.[0]; if (f) { document.getElementById('edit-banner-file-name').textContent = f.name; document.getElementById('edit-banner-preview-img').src = URL.createObjectURL(f); document.getElementById('edit-banner-preview-box').classList.remove('hidden'); } }
+        function handleBannerUrlInput() { const u = document.getElementById('edit-banner-url').value.trim(); if (u) { document.getElementById('edit-banner-preview-img').src = u; document.getElementById('edit-banner-preview-box').classList.remove('hidden'); } }
+        async function handleAdminSaveBanner(e) { e.preventDefault(); const f = document.getElementById('edit-banner-file').files?.[0]; const u = document.getElementById('edit-banner-url').value.trim(); const id = `BNR-${Date.now()}`; const list = getDemoBannersMeta(); if (f) await saveBannerBlobToIndexedDB(id, f, f.name); list.unshift({ id, title: document.getElementById('edit-banner-title').value.trim(), link_url: document.getElementById('edit-banner-link').value.trim(), sort_order: Number(document.getElementById('edit-banner-order').value) || 0, is_active: document.getElementById('edit-banner-active').checked ? 1 : 0, isLocalBlob: Boolean(f), image_url: u, updated_at: Date.now() }); saveDemoBannersMeta(list); closeBannerEditorModal(); loadAndRenderLibraryTopBanners(); loadAdminDashboard(false); }
+        function deleteBannerItem(id) { saveDemoBannersMeta(getDemoBannersMeta().filter(x => x.id !== id)); deleteBannerBlobFromIndexedDB(id); loadAndRenderLibraryTopBanners(); loadAdminDashboard(false); }
+        function openAnnouncementEditorModal() { document.getElementById('admin-announcement-modal').classList.remove('hidden'); document.getElementById('admin-announcement-modal').classList.add('flex'); }
+        function closeAnnouncementEditorModal() { document.getElementById('admin-announcement-modal').classList.add('hidden'); document.getElementById('admin-announcement-modal').classList.remove('flex'); }
+        function handleAdminSaveAnnouncement(e) { e.preventDefault(); const l = getDemoAnnouncements(); l.unshift({ id: `ANN-${Date.now()}`, tag: document.getElementById('edit-ann-tag').value.trim() || '网站公告', title: document.getElementById('edit-ann-title').value.trim(), content: document.getElementById('edit-ann-content').value.trim(), sort_order: Number(document.getElementById('edit-ann-order').value) || 0, is_active: document.getElementById('edit-ann-active').checked ? 1 : 0, updated_at: Date.now() }); saveDemoAnnouncements(l); closeAnnouncementEditorModal(); loadPublicAnnouncements(); loadAdminDashboard(false); }
+        function deleteAnnouncementItem(id) { saveDemoAnnouncements(getDemoAnnouncements().filter(x => x.id !== id)); loadPublicAnnouncements(); loadAdminDashboard(false); }
+        function openUniformQuotaModal() { const g = getDemoQuotaStore().globalDefaults; document.getElementById('uniform-quota-fields').innerHTML = EDITION_FORMATS.map(f => `<div class="p-3 border border-borderwarm rounded-xl text-xs space-y-2"><div class="flex justify-between"><strong>${f.name}</strong><label><input type="checkbox" id="uniform-allow-${f.key}" ${g[f.key].allowed ? 'checked' : ''}> 允许</label></div><input type="number" id="uniform-max-${f.key}" value="${g[f.key].max}" class="w-full px-2 py-1 border border-borderwarm rounded"></div>`).join(''); document.getElementById('admin-uniform-quota-modal').classList.remove('hidden'); document.getElementById('admin-uniform-quota-modal').classList.add('flex'); }
+        function closeUniformQuotaModal() { document.getElementById('admin-uniform-quota-modal').classList.add('hidden'); document.getElementById('admin-uniform-quota-modal').classList.remove('flex'); }
+        function handleSaveUniformQuotas(e) { e.preventDefault(); const s = getDemoQuotaStore(); EDITION_FORMATS.forEach(f => { s.globalDefaults[f.key] = { max: Number(document.getElementById(`uniform-max-${f.key}`).value) || 0, allowed: document.getElementById(`uniform-allow-${f.key}`).checked }; }); if (document.getElementById('uniform-reset-used-all').checked) Object.values(s.records).forEach(r => r.used = 0); saveDemoQuotaStore(s); closeUniformQuotaModal(); showToast('统一配额已更新', 'success'); }
+        function openUserQuotaModal(qq) { APP_STATE.editingQuotaUserQq = qq; document.getElementById('single-quota-user-qq').textContent = qq; document.getElementById('single-quota-book-select').innerHTML = getDemoBooksCatalog().map(b => `<option value="${b.id}">${escapeXml(b.title)}</option>`).join(''); renderSingleUserBookQuotaFields(); document.getElementById('admin-user-quota-modal').classList.remove('hidden'); document.getElementById('admin-user-quota-modal').classList.add('flex'); }
+        function renderSingleUserBookQuotaFields() { const qq = APP_STATE.editingQuotaUserQq, bid = document.getElementById('single-quota-book-select').value, q = getDemoUserBookQuotas(qq, bid); document.getElementById('single-user-book-fields').innerHTML = EDITION_FORMATS.map(f => `<div class="p-3 border border-borderwarm rounded-xl text-xs space-y-1"><strong>${f.name}</strong><div class="flex gap-2"><input type="number" id="single-book-used-${f.key}" value="${q[f.key].used}" class="w-1/2 px-2 py-1 border rounded"><input type="number" id="single-book-max-${f.key}" value="${q[f.key].max}" class="w-1/2 px-2 py-1 border rounded"></div><label><input type="checkbox" id="single-book-allow-${f.key}" ${q[f.key].allowed ? 'checked' : ''}> 允许下载</label></div>`).join(''); }
+        function closeUserQuotaModal() { document.getElementById('admin-user-quota-modal').classList.add('hidden'); document.getElementById('admin-user-quota-modal').classList.remove('flex'); }
+        function handleSaveSingleUserQuota() { const qq = APP_STATE.editingQuotaUserQq, bid = document.getElementById('single-quota-book-select').value, s = getDemoQuotaStore(); EDITION_FORMATS.forEach(f => { s.records[`${qq}::${bid}::${f.key}`] = { userQq: qq, bookId: bid, format: f.key, used: Number(document.getElementById(`single-book-used-${f.key}`).value) || 0, max: Number(document.getElementById(`single-book-max-${f.key}`).value) || 0, allowed: document.getElementById(`single-book-allow-${f.key}`).checked, updatedAt: Date.now() }; }); saveDemoQuotaStore(s); closeUserQuotaModal(); showToast('已保存该用户配额设置', 'success'); }
+        function openRecommendModal() { document.getElementById('rec-modal-qq').textContent = APP_STATE.user.qq; document.getElementById('rec-modal-email').textContent = APP_STATE.user.email; document.getElementById('recommend-modal').classList.remove('hidden'); document.getElementById('recommend-modal').classList.add('flex'); }
+        function closeRecommendModal() { document.getElementById('recommend-modal').classList.add('hidden'); document.getElementById('recommend-modal').classList.remove('flex'); }
+        function handleRecommendSubmit(e) { e.preventDefault(); const s = getDemoAuditStore(); s.recommendations.unshift({ id: `REC-${Date.now()}`, user_qq: APP_STATE.user.qq, user_email: APP_STATE.user.email, book_title: document.getElementById('rec-book-title').value.trim(), book_author: document.getElementById('rec-book-author').value.trim(), comment: document.getElementById('rec-comment').value.trim(), status: 'pending', created_at: Date.now() }); saveDemoAuditStore(s.users, s.records, s.recommendations); closeRecommendModal(); showToast('推荐已提交', 'success'); }
+        function deleteRecommendationRecord(id) { const s = getDemoAuditStore(); s.recommendations = s.recommendations.filter(x => x.id !== id); saveDemoAuditStore(s.users, s.records, s.recommendations); loadAdminDashboard(false); }
+        function openAddBookModal() { document.getElementById('admin-add-book-modal').classList.remove('hidden'); document.getElementById('admin-add-book-modal').classList.add('flex'); }
+        function closeAddBookModal() { document.getElementById('admin-add-book-modal').classList.add('hidden'); document.getElementById('admin-add-book-modal').classList.remove('flex'); }
+        function handleNewBookFileSelect(e) { const f = e.target.files?.[0]; if (f) { document.getElementById('new-book-epub-name').textContent = f.name; if (!document.getElementById('new-book-title').value) document.getElementById('new-book-title').value = f.name.replace(/\.epub$/i, ''); } }
+        async function handleAdminAddBookSubmit(e) { e.preventDefault(); const f = document.getElementById('new-book-epub').files?.[0]; if (!f) return; const id = `BK-${Date.now()}`; await saveEpubToIndexedDB(id, f.name, await f.arrayBuffer()); const [coverGradient, accentColor] = document.getElementById('new-book-cover-style').value.split('|'); const list = getDemoBooksCatalog(); list.unshift({ id, title: document.getElementById('new-book-title').value.trim(), author: document.getElementById('new-book-author').value.trim(), category: document.getElementById('new-book-category').value.trim(), password: document.getElementById('new-book-password').value.trim(), description: document.getElementById('new-book-desc').value.trim(), coverGradient, accentColor, epubFileName: f.name }); saveDemoBooksCatalog(list); closeAddBookModal(); loadAdminDashboard(false); renderBooks(); showToast('书籍上架成功', 'success'); }
+        function promptDeleteBook(id, title) { APP_STATE.pendingDeleteBookId = id; document.getElementById('confirm-delete-book-name').textContent = title; document.getElementById('confirm-delete-modal').classList.remove('hidden'); document.getElementById('confirm-delete-modal').classList.add('flex'); }
+        function closeConfirmDeleteModal() { document.getElementById('confirm-delete-modal').classList.add('hidden'); document.getElementById('confirm-delete-modal').classList.remove('flex'); }
+        async function executeDeleteBook() { const id = APP_STATE.pendingDeleteBookId; saveDemoBooksCatalog(getDemoBooksCatalog().filter(x => x.id !== id)); await deleteEpubFromIndexedDB(id); closeConfirmDeleteModal(); loadAdminDashboard(false); renderBooks(); }
+        function exportAdminCsv() { const rows = APP_STATE.adminData.records || []; const csv = '\uFEFF下载时间,QQ,邮箱,书名,版本,签名\n' + rows.map(r => `${new Date(r.created_at).toLocaleString()},${r.user_qq},${r.user_email},${r.book_title},${r.edition_format},${r.signature}`).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' })); a.download = 'Yang的读书日记_审计台账.csv'; a.click(); }
+        (function init() { loadPublicAnnouncements(); try { const u = sessionStorage.getItem('moyun_user'); if (u) { APP_STATE.user = JSON.parse(u); switchToLibraryView(); } } catch (e) {} })();
+    </script>
+</body>
+</html>
