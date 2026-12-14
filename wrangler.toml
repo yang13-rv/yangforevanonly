@@ -1,0 +1,15 @@
+name = "yang-reading-diary"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "yang-reading-db"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[[r2_buckets]]
+binding = "R2_BUCKET"
+bucket_name = "yang-ebooks"
+
+[vars]
+ADMIN_PASSWORD = "Yangang@520"
