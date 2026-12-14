@@ -11,7 +11,6 @@ import os
 import re
 import sys
 import zipfile
-import boto3
 import numpy as np
 import requests
 from PIL import Image
@@ -259,6 +258,7 @@ def main():
     user_email = os.environ.get("USER_EMAIL", "1008611@qq.com")
     signature = os.environ.get("SIGNATURE", "MY-TEST0001-VERIFY02")
     timestamp = os.environ.get("TIMESTAMP", "1767225600000")
+    storage_api_url = os.environ.get("STORAGE_API_URL", "")
     callback_url = os.environ.get("CALLBACK_URL", "")
     webhook_secret = os.environ.get("WEBHOOK_SECRET", "")
 
@@ -271,35 +271,37 @@ def main():
         print(f"[DRY-RUN SUCCESS] 版本: {edition_format} | PSNR: {avg_psnr} dB")
         return
 
-    s3 = boto3.client(
-        "s3",
-        endpoint_url=os.environ["R2_ENDPOINT_URL"],
-        aws_access_key_id=os.environ["R2_ACCESS_KEY_ID"],
-        aws_secret_access_key=os.environ["R2_SECRET_ACCESS_KEY"],
-        region_name="auto",
-    )
-    bucket_name = os.environ["R2_BUCKET_NAME"]
-
     try:
         if callback_url:
             notify_worker(callback_url, webhook_secret, {"task_id": task_id, "status": "processing"})
-        obj = s3.get_object(Bucket=bucket_name, Key=source_key)
+
+        src_resp = requests.get(
+            storage_api_url,
+            params={"key": source_key},
+            headers={"X-Webhook-Secret": webhook_secret},
+            timeout=60,
+        )
+        if src_resp.status_code == 404:
+            raise RuntimeError("该书籍尚未在开发者后台上传 EPUB 源文件，请先在后台上传后再下载")
+        src_resp.raise_for_status()
+
         output_bytes, avg_psnr, dct_verified = process_epub(
-            obj["Body"].read(), user_qq, user_email, book_id, signature, timestamp, edition_format
+            src_resp.content, user_qq, user_email, book_id, signature, timestamp, edition_format
         )
         sha256_hash = hashlib.sha256(output_bytes).hexdigest()
-        s3.put_object(
-            Bucket=bucket_name,
-            Key=output_key,
-            Body=output_bytes,
-            ContentType="application/epub+zip",
-            Metadata={
-                "watermark-qq": user_qq,
-                "edition-format": edition_format,
-                "watermark-signature": signature,
-                "sha256": sha256_hash,
+
+        put_resp = requests.post(
+            storage_api_url,
+            params={"key": output_key},
+            data=output_bytes,
+            headers={
+                "X-Webhook-Secret": webhook_secret,
+                "Content-Type": "application/epub+zip",
             },
+            timeout=60,
         )
+        put_resp.raise_for_status()
+
         if callback_url:
             notify_worker(
                 callback_url,
