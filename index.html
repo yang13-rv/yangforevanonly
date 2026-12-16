@@ -3577,14 +3577,12 @@ ${chapterSpineItems.join('\n')}
                             clearInterval(APP_STATE.pollTimer);
                             updateProgress(100, `【${fmtLabel}】已生成完毕，开始下载！`);
 
-                            const dlPath = task.downloadUrl || stData.downloadUrl || `/api/download/${taskId}`;
-                            const downloadUrl = `${API_CONFIG.CLOUDFLARE_API_BASE}${dlPath}?token=${encodeURIComponent(APP_STATE.token)}`;
-                            const dlLink = document.getElementById('epub-download-link');
-                            dlLink.href = downloadUrl;
-                            dlLink.removeAttribute('download');
-
-                            window.location.assign(downloadUrl);
-
+                           const dlPath = task.downloadUrl || stData.downloadUrl || `/api/download/${taskId}`;
+const downloadUrl = `${API_CONFIG.CLOUDFLARE_API_BASE}${dlPath}?token=${encodeURIComponent(APP_STATE.token)}`;
+const dlLink = document.getElementById('epub-download-link');
+dlLink.href = downloadUrl;
+dlLink.removeAttribute('download');
+dlLink.onclick = null; 
                             setTimeout(async () => {
                                 const qRes = await fetch(`${API_CONFIG.CLOUDFLARE_API_BASE}/api/books/${encodeURIComponent(book.id)}/quotas`, {
                                     headers: { 'Authorization': `Bearer ${APP_STATE.token}` }
